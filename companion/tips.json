@@ -1,11 +1,11 @@
 {
- "_comment": "Situational tips. A tip fires when all of its conditions hold. enemy = any of these enemy heroes was picked ({enemy} becomes their names). hero = you play one of these. roles as in rules.json (empty = everyone). at = game-clock second to say it (omit = as soon as the enemy lineup is known). night = say it at nightfall instead, not before `after` seconds. Copy this file next to the program to edit it. The stack_* tips are assumptions from which heroes usually farm stacks; stacking itself is not measured in the replays. enemy_roles limits a tip to enemies playing those positions (the overlay guesses each enemy's position and lets you correct it). at_from ties a tip's time to the parsed data instead of a fixed second: 'general:<key>' or 'item:<key>' from profiles.json (first_smoke, first_tower, first_roshan, first_tormentor, carry_jungle_start, or the usual purchase time of an item), plus offset seconds; {t} in the text becomes that usual time. 'at' stays as the fallback when the data has no value.",
+ "_comment": "Dicas situacionais. Uma dica dispara quando todas as condicoes dela valem. enemy = um destes herois inimigos foi escolhido ({enemy} vira os nomes deles). hero = voce joga com um destes. roles como no rules.json (vazio = todo mundo). at = segundo do relogio do jogo pra falar (omitir = assim que a escalacao inimiga for conhecida). night = falar no cair da noite, nao antes de `after` segundos. Copie este arquivo para o lado do programa para editar. As dicas stack_* sao suposicoes sobre quais herois costumam farmar stacks; o empilhamento em si nao e medido nos replays. enemy_roles limita a dica a inimigos jogando naquelas posicoes (o overlay adivinha a posicao de cada inimigo e deixa voce corrigir). at_from amarra o tempo da dica aos dados analisados em vez de um segundo fixo: 'general:<key>' ou 'item:<key>' do profiles.json (first_smoke, first_tower, first_roshan, first_tormentor, carry_jungle_start, ou o tempo usual de compra de um item), mais segundos de offset; {t} no texto vira aquele tempo usual. 'at' fica como fallback quando nao ha valor nos dados.",
  "tips": [
   {
    "id": "night_smoke",
    "night": true,
    "after": 480,
-   "text": "Night has fallen and vision is shorter. Good time to smoke with your team for a pickoff"
+   "text": "A noite caiu e a visao encurtou. Hora boa de fumar com o time pra buscar uma kill."
   },
   {
    "id": "night_safe",
@@ -15,12 +15,12 @@
     1,
     2
    ],
-   "text": "Night: you see less. Farm near your vision, not in the dark"
+   "text": "Noite: voce enxerga menos. Farma perto da sua visao, nao no escuro."
   },
   {
    "id": "shard",
    "at": 870,
-   "text": "High-level players usually have Aghanim's Shard around {t}. It has been in the shop since 15:00",
+   "text": "Jogador de alto nivel costuma ter o Aghanim's Shard por volta de {t}. Ta na loja desde os 15:00.",
    "at_from": "item:aghanims_shard",
    "offset": -150
   },
@@ -43,7 +43,7 @@
     4,
     5
    ],
-   "text": "{enemy} can go invisible. Carry Sentry Wards or Dust"
+   "text": "{enemy} pode ficar invisivel. Leva Sentry ou Dust."
   },
   {
    "id": "invis_again",
@@ -59,7 +59,7 @@
     4,
     5
    ],
-   "text": "Check you have detection for {enemy} before the next fight",
+   "text": "Confere se voce tem deteccao pro {enemy} antes da proxima briga.",
    "at_from": "general:first_smoke",
    "offset": -90
   },
@@ -78,7 +78,7 @@
     "mars",
     "puck"
    ],
-   "text": "{enemy} has a fight-winning ultimate. Spread out in fights and click its button when it is used"
+   "text": "{enemy} tem uma ultimate que ganha a briga. Espalha na luta e clica no botao quando ele usar."
   },
   {
    "id": "hooks",
@@ -95,7 +95,7 @@
     4,
     5
    ],
-   "text": "{enemy} needs a clear line to you. Stand behind your creeps"
+   "text": "{enemy} precisa de linha limpa pra te pegar. Fica atras dos seus creeps."
   },
   {
    "id": "night_stalker",
@@ -103,7 +103,7 @@
    "enemy": [
     "night_stalker"
    ],
-   "text": "Night Stalker is strongest at night, and the first night starts at 5:00. Stay near your tower"
+   "text": "Night Stalker e mais forte a noite, e a primeira noite comeca as 5:00. Fica perto da sua torre."
   },
   {
    "id": "globals",
@@ -115,7 +115,7 @@
     "invoker",
     "gyrocopter"
    ],
-   "text": "{enemy} can hit you from anywhere on the map. Do not walk around on low health"
+   "text": "{enemy} pode te acertar de qualquer lugar do mapa. Nao anda por ai com pouca vida."
   },
   {
    "id": "illusions",
@@ -132,7 +132,7 @@
     2,
     3
    ],
-   "text": "Against {enemy}, area damage wins fights. Think about an item that hits many units",
+   "text": "Contra {enemy}, dano em area ganha a briga. Pensa num item que acerta varios.",
    "at_from": "item:maelstrom",
    "offset": -120
   },
@@ -150,7 +150,7 @@
     "oracle",
     "life_stealer"
    ],
-   "text": "{enemy} relies on healing. A healing-reduction item helps a lot",
+   "text": "{enemy} vive de cura. Um item de reducao de cura ajuda muito.",
    "at_from": "item:spirit_vessel",
    "offset": -150
   },
@@ -167,7 +167,7 @@
     2,
     3
    ],
-   "text": "Break disables {enemy}'s passive. Silver Edge is one way to get it"
+   "text": "Break desliga a passiva do {enemy}. Silver Edge e um jeito de ter."
   },
   {
    "id": "pushers",
@@ -181,7 +181,7 @@
     "death_prophet",
     "chen"
    ],
-   "text": "{enemy} takes towers fast, and the first tower usually falls around {t}. Defend early instead of trading",
+   "text": "{enemy} leva torre rapido, e a primeira torre costuma cair por volta de {t}. Defende cedo em vez de trocar.",
    "at_from": "general:first_tower",
    "offset": -240
   },
@@ -202,7 +202,7 @@
     4,
     5
    ],
-   "text": "{enemy} can silence you. A dispel or spell-immunity item keeps you in the fight",
+   "text": "{enemy} pode te silenciar. Um item de dispel ou imunidade a magia te mantem na briga.",
    "at_from": "item:manta",
    "offset": -150
   },
@@ -213,7 +213,7 @@
     4,
     5
    ],
-   "text": "When you are not needed in lane, stack a nearby camp at 53 seconds past the minute",
+   "text": "Quando nao precisam de voce na lane, empilha um campo proximo aos 53 segundos do minuto.",
    "at_from": "general:carry_jungle_start",
    "offset": -600
   },
@@ -245,7 +245,7 @@
     2,
     3
    ],
-   "text": "Your hero clears stacked camps quickly. Ask your supports to stack the big camps, and pull one yourself at 53 seconds when you pass by",
+   "text": "Seu heroi limpa campo empilhado rapido. Pede pros seus suportes empilharem os campos grandes, e puxa um voce mesmo aos 53 segundos quando passar por perto.",
    "at_from": "general:carry_jungle_start",
    "offset": -540
   },
@@ -277,7 +277,7 @@
     4,
     5
    ],
-   "text": "{enemy} clears stacked camps quickly, so their supports are probably stacking. Ward or check their big camps and break the stacks",
+   "text": "{enemy} limpa campo empilhado rapido, entao os suportes deles provavelmente estao empilhando. Coloca ward ou confere os campos grandes deles e quebra os stacks.",
    "enemy_roles": [
     1,
     2,
@@ -309,7 +309,7 @@
     "magnataur",
     "earthshaker"
    ],
-   "text": "{enemy} is likely clearing stacks in their jungle around now: carries usually move into the jungle around {t}. A smoke there can catch them",
+   "text": "{enemy} provavelmente ta limpando stacks na jungle dele agora: os carries costumam ir pra jungle por volta de {t}. Um smoke la pode pegar eles.",
    "enemy_roles": [
     1,
     2,
@@ -322,13 +322,13 @@
    "id": "roshan_window",
    "at_from": "general:first_roshan",
    "offset": -180,
-   "text": "High-level teams usually take the first Roshan around {t}. Get vision there and group up"
+   "text": "Time de alto nivel costuma fazer o primeiro Roshan por volta de {t}. Coloca visao la e agrupa."
   },
   {
    "id": "tormentor_window",
    "at_from": "general:first_tormentor",
    "offset": -150,
-   "text": "The first Tormentor usually falls around {t} in high-level games"
+   "text": "O primeiro Tormentor costuma cair por volta de {t} em partida de alto nivel."
   },
   {
    "id": "rune6_pos4",
@@ -336,7 +336,7 @@
    "roles": [
     4
    ],
-   "text": "Power runes start at 6:00. Walk to the river with your mid to help secure the rune"
+   "text": "As runas de poder comecam as 6:00. Vai pro rio com o seu mid pra ajudar a garantir a runa."
   },
   {
    "id": "rune6_mid",
@@ -344,7 +344,7 @@
    "roles": [
     2
    ],
-   "text": "First power rune at 6:00. Ask your position 4 to come and help you secure it"
+   "text": "Primeira runa de poder as 6:00. Chama seu posicao 4 pra vir ajudar a garantir."
   }
  ]
 }

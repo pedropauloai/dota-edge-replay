@@ -1,15 +1,111 @@
 {
-  "_comment": "Timed reminders for patch 7.42a. Times are game-clock seconds. first = first occurrence, every = repeat interval (0 = once), until = last occurrence, lead = how many seconds before to announce. roles: 1 carry, 2 mid, 3 offlane, 4 soft support, 5 hard support; empty = everyone. {at} is replaced by the clock time. Copy this file next to the program and edit it to change or add reminders.",
+  "_comment": "Lembretes por tempo, patch 7.42a. Os tempos sao segundos do relogio do jogo. first = primeira ocorrencia, every = intervalo de repeticao (0 = uma vez so), until = ultima ocorrencia, lead = quantos segundos antes de avisar. roles: 1 carry, 2 mid, 3 offlane, 4 soft support, 5 hard support; vazio = todo mundo. {at} vira o horario do relogio. Copie este arquivo para o lado do programa e edite para mudar ou adicionar lembretes.",
   "rules": [
-    { "id": "bounty_start", "text": "Bounty runes at the horn", "first": 0, "lead": 30 },
-    { "id": "bounty", "text": "Bounty runes at {at}", "first": 240, "every": 240, "lead": 20, "roles": [3, 4, 5] },
-    { "id": "water", "text": "Water runes at {at}", "first": 120, "every": 120, "until": 240, "lead": 20, "roles": [2] },
-    { "id": "power_mid", "text": "Power rune at {at}", "first": 360, "every": 120, "lead": 25, "roles": [2] },
-    { "id": "power_first_lanes", "text": "First power rune at 6:00. Mid may rotate, play safe in lane", "first": 360, "lead": 30, "roles": [1, 3, 4, 5] },
-    { "id": "lotus", "text": "Lotus pool at {at}", "first": 180, "every": 180, "until": 1260, "lead": 20, "roles": [3, 4, 5] },
-    { "id": "wisdom", "text": "Wisdom rune at {at}", "first": 420, "every": 420, "lead": 40, "roles": [3, 4, 5] },
-    { "id": "tormentor", "text": "Tormentor spawns at {at}", "first": 900, "lead": 60 },
-    { "id": "night", "text": "Night falls at {at}, vision drops", "first": 300, "every": 600, "lead": 15, "roles": [4, 5] },
-    { "id": "stack", "text": "Stack a camp", "first": 120, "every": 60, "until": 900, "lead": 12, "roles": [4, 5], "off": true }
+    {
+      "id": "bounty_start",
+      "text": "Bounty na buzina. A corrida comeca agora — o relogio e o juiz.",
+      "first": 0,
+      "lead": 30
+    },
+    {
+      "id": "bounty",
+      "text": "Runa de bounty as {at}. Ouro de graca nao se recusa.",
+      "first": 240,
+      "every": 240,
+      "lead": 20,
+      "roles": [
+        3,
+        4,
+        5
+      ]
+    },
+    {
+      "id": "water",
+      "text": "Runa de agua as {at}. E vida e mana de graca, pega.",
+      "first": 120,
+      "every": 120,
+      "until": 240,
+      "lead": 20,
+      "roles": [
+        2
+      ]
+    },
+    {
+      "id": "power_mid",
+      "text": "Runa de poder as {at}. Quem pega a runa de poder dita o ritmo.",
+      "first": 360,
+      "every": 120,
+      "lead": 25,
+      "roles": [
+        2
+      ]
+    },
+    {
+      "id": "power_first_lanes",
+      "text": "Primeira runa de poder as 6:00. O mid pode girar — nao morre na lane a toa.",
+      "first": 360,
+      "lead": 30,
+      "roles": [
+        1,
+        3,
+        4,
+        5
+      ]
+    },
+    {
+      "id": "lotus",
+      "text": "Poco de lotus as {at}. Lotus e cura e ouro — pega antes do inimigo.",
+      "first": 180,
+      "every": 180,
+      "until": 1260,
+      "lead": 20,
+      "roles": [
+        3,
+        4,
+        5
+      ]
+    },
+    {
+      "id": "wisdom",
+      "text": "Runa de sabedoria as {at}. Sabedoria e XP de graca — nao deixa pro inimigo.",
+      "first": 420,
+      "every": 420,
+      "lead": 40,
+      "roles": [
+        3,
+        4,
+        5
+      ]
+    },
+    {
+      "id": "tormentor",
+      "text": "Tormentor nasce as {at}. Tormentor e ouro e shard — joga no tempo dele.",
+      "first": 900,
+      "lead": 60
+    },
+    {
+      "id": "night",
+      "text": "A noite cai as {at}, a visao cai junto. Nao anda no escuro sem visao.",
+      "first": 300,
+      "every": 600,
+      "lead": 15,
+      "roles": [
+        4,
+        5
+      ]
+    },
+    {
+      "id": "stack",
+      "text": "Empilha um campo. Stack e ouro pro seu core — faz no tempo certo.",
+      "first": 120,
+      "every": 60,
+      "until": 900,
+      "lead": 12,
+      "roles": [
+        4,
+        5
+      ],
+      "off": true
+    }
   ]
 }

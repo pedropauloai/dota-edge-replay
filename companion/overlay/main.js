@@ -1,4 +1,4 @@
-// DOTA EDGE Overlay: a transparent, click-through, always-on-top window over the game.
+// FORMULADOTA Overlay: a transparent, click-through, always-on-top window over the game.
 // It starts the companion (which receives Dota's Game State Integration feed) and shows its /overlay page.
 // The window is an ordinary desktop window; nothing is injected into Dota. Dota must run in borderless-windowed mode.
 //
@@ -108,7 +108,7 @@ else app.whenReady().then(async () => {
   startCompanion();
   const icon = nativeImage.createFromPath(path.join(__dirname, "build", "tray.png"));
   tray = new Tray(icon.isEmpty() ? nativeImage.createEmpty() : icon.resize({ width: 16, height: 16 }));
-  tray.setToolTip("DOTA EDGE Overlay");
+  tray.setToolTip("FORMULADOTA Overlay");
   tray.setContextMenu(menu());
 
   const post = (pathname, body) => {
