@@ -159,7 +159,28 @@
   #draft,#guide,#panel,#picker,#itemmenu { background:linear-gradient(145deg,#24181fee,#131217fc); border-color:var(--fd-line); border-top:2px solid var(--fd-red); border-radius:8px; box-sizing:border-box; }
   #draft { width:min(500px,92vw); padding:14px; }
   #draft h2, #guide h2, #panel h2 { font-size:15px; }
-  #panel { width:min(490px,92vw); }
+  #panel {
+    width:min(490px, calc((100vw - 24px) / var(--fd-hud-scale, 1)));
+    max-height:86%; overflow-x:hidden; overflow-y:auto; scrollbar-width:thin; scrollbar-color:#654148 #181318;
+    container:fd-settings / inline-size;
+  }
+  #panel h2 { gap:8px; }
+  #panel h2 span, #panel label, #panel td { min-width:0; overflow-wrap:anywhere; }
+  #panel h2 button { flex-shrink:0; }
+  #panel label { grid-template-columns:minmax(0,min(90px,30%)) minmax(0,1fr) minmax(0,40px); }
+  #panel .fd-level { grid-template-columns:minmax(0,min(90px,30%)) minmax(0,1fr); }
+  #panel label.check { grid-template-columns:18px minmax(0,1fr); }
+  #panel select, #panel input[type=range] { width:100%; min-width:0; max-width:100%; box-sizing:border-box; margin:0; }
+  #panel select { background:#181d24;color:#f3efe8;border:1px solid #2f3843;border-radius:7px;padding:4px 8px;font:inherit; }
+  #panel #cats { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  #panel #cats input { flex:none; }
+  #panel #cats span { min-width:0; }
+  #panel table { table-layout:fixed; }
+  #panel td { vertical-align:top; }
+  #panel td:first-child { width:38%; white-space:normal; }
+  @container fd-settings (max-width: 260px) {
+    #panel .fd-level, #panel #cats { grid-template-columns:minmax(0,1fr); }
+  }
   #dstep { border-left-color:var(--fd-red); background:#5227306e; }
   #dtabs button.on,#gclose,#panel h2 button,#picker h2 button,#myrole button.on { color:#160d12; background:#f48485; border-color:#f48485; }
   #dtabs button { min-width:0; padding:4px; }
@@ -198,7 +219,7 @@
 <div id="hud"><div id="toast"></div><div id="strip"></div><div id="feed"></div><div id="enemies"></div>
   <div id="panel" class="clickable">
     <h2><span>FORMULADOTA Overlay</span><button id="lock">Pronto</button></h2>
-    <label style="grid-template-columns:90px 1fr">Orientação <select id="level" style="background:#181d24;color:#f3efe8;border:1px solid #2f3843;border-radius:7px;padding:4px 8px;font:inherit">
+    <label class="fd-level">Orientação <select id="level">
       <option value="full">Guiado total: todos os lembretes, dicas e notas</option>
       <option value="some">Alguma orientação: timers, meu status, ameaças inimigas</option>
       <option value="custom">Eu escolho o que quero</option>
@@ -497,7 +518,9 @@ function applyHotkeys(keys) {
 function applySettings() {
   const set = st.settings || {};
   applyHotkeys(set.hotkeys);
-  document.getElementById("hud").style.zoom = set.scale || 1;
+  const hud = document.getElementById("hud"), scale = set.scale || 1;
+  hud.style.zoom = scale;
+  hud.style.setProperty("--fd-hud-scale", scale);
   document.body.style.setProperty("--op", set.opacity || 1);
   document.body.classList.toggle("unlock", !!set.unlock || !inShell);
   document.body.classList.toggle("interact", interact && inShell);
