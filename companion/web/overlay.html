@@ -207,7 +207,6 @@
     <label>Tamanho <input type="range" id="scale" min="0.6" max="1.8" step="0.05"><span id="scalev"></span></label>
     <label>Opacidade <input type="range" id="opacity" min="0.25" max="1" step="0.05"><span id="opv"></span></label>
     <label class="check"><input type="checkbox" id="unlock"><span>Botões sempre clicáveis (desligado: só com este painel aberto)</span></label>
-    <label class="check"><input type="checkbox" id="voice"><span>Lembretes falados</span></label>
     <label class="check"><input type="checkbox" id="scanon"><span>Detectar os heróis pela tela quando a partida começar (dá pra corrigir clicando)</span></label>
     <label class="check"><input type="checkbox" id="feedon"><span>Notas do que vem aí, uma linha cada (canto inferior direito)</span></label>
     <table id="keys"></table>
@@ -216,7 +215,7 @@
   <div id="draft" class="clickable always">
     <h2><span>Draft <small id="dsub"></small></span><span id="drole"></span></h2>
     <div id="dstep"></div>
-    <div id="dtabs"><button data-m="enemy">Pick inimigo</button><button data-m="ally">Pick aliado</button><button data-m="ban">Banido</button><button data-m="want">Meu herói</button><button id="dreset">Limpar</button><button id="dguide" style="flex:0 0 58px">Guia</button></div>
+    <div id="dtabs"><button data-m="enemy">Escolha inimiga</button><button data-m="ally">Escolha aliada</button><button data-m="ban">Banido</button><button data-m="want">Meu herói</button><button id="dreset">Limpar</button><button id="dguide" style="flex:0 0 58px">Guia</button></div>
     <div id="dgrid"></div>
     <div class="dcols"><div><h3>Bans sugeridos</h3><div id="sbans"></div></div><div><h3 id="spt">Picks sugeridos</h3><div id="spicks"></div></div></div>
   </div>
@@ -269,7 +268,7 @@ const post = (url, body) => isDemo ? demoPost(url, body) : fetch(url, { method: 
 const chip = (cls, text, val, img) => { const d = document.createElement("div"), b = document.createElement("b"); d.className = "chip " + cls; d.textContent = text; if (img) d.prepend(img); b.textContent = val; d.append(b); return d; };
 
 const ROLE = { 1: "carry", 2: "mid", 3: "offlane", 4: "suporte 4", 5: "suporte 5" };
-let heroes = null, itemsData = null, picked = [], menuHero = null, muted = false;
+let heroes = null, itemsData = null, picked = [], menuHero = null;
 async function loadData() { if (!heroes) { const j = await (await fetch("/api/heroes")).json(); heroes = j.heroes; itemsData = j.items; } }
 function renderEnemies(live) {
   const box = document.getElementById("enemies"); box.innerHTML = "";
@@ -352,7 +351,8 @@ async function openPicker() {
   document.getElementById("picker").classList.add("open");
 }
 window.openPicker = openPicker;
-window.toggleMute = () => { muted = !muted; saveSetting({ voice: !muted }); if (muted && "speechSynthesis" in window) speechSynthesis.cancel(); show(muted ? "Voz silenciada" : "Voz ligada"); };
+// Compatibility with an older native shell: no voice actions in this release.
+window.toggleMute = () => {};
 // ---- automatic lineups: read the ten portraits at the top of the screen, so nobody has to click the enemies in ----
 const SCAN_TRIES = 4, SCAN_EVERY = 3500;
 let scan = { match: "", tries: 0, last: 0, busy: false, done: false };
@@ -452,8 +452,8 @@ async function renderDraft() {
   if (step !== stepSeen) { stepSeen = step; if (step === "ban") draftMode = "ban"; else if (step) draftMode = "enemy"; }   // switch tab once per step
   const head = document.getElementById("dstep"); head.innerHTML = "";
   const [title, sub] = { ban: ["Passo 1 de 3 · Bans", "Clique nos heróis banidos. Sugestões abaixo."],
-    pick: [`Passo 2 de 3 · Picks inimigos (${nEnemy}/5)`, "Clique em cada herói inimigo quando aparecer. Use a aba Pick aliado pro seu time."],
-    last: [nEnemy < 5 ? `Passo 3 de 3 · Picks inimigos (${nEnemy}/5)` : "Passo 3 de 3 · Os cinco inimigos estão aí", canScan() ? "Os heróis são lidos da tela sozinhos. Clique num herói pra corrigir. O overlay trava quando a partida começa." : "O overlay trava sozinho quando a partida começa."] }[step] || [];
+    pick: [`Passo 2 de 3 · Heróis inimigos (${nEnemy}/5)`, "Clique em cada herói inimigo quando aparecer. Use a aba Escolha aliada pro seu time."],
+    last: [nEnemy < 5 ? `Passo 3 de 3 · Heróis inimigos (${nEnemy}/5)` : "Passo 3 de 3 · Os cinco inimigos estão aí", canScan() ? "Os heróis são lidos da tela sozinhos. Clique num herói pra corrigir. O overlay trava quando a partida começa." : "O overlay trava sozinho quando a partida começa."] }[step] || [];
   if (title) { const sm = document.createElement("small"); sm.textContent = sub; head.append(title, sm); }
   for (const t of document.querySelectorAll("#dtabs button[data-m]")) t.className = t.dataset.m === draftMode ? "on" : "";
   const cls = {}; for (const h of d.enemies || []) cls[h] = "enemy"; for (const h of d.allies || []) cls[h] = "ally"; for (const h of d.bans || []) cls[h] = "ban"; if (d.want) cls[d.want] = "want";
@@ -480,7 +480,7 @@ const inShell = !!window.overlayShell;
 let interact = !inShell;            // in a plain browser everything is clickable; in the desktop overlay it starts locked
 const KEY_LABELS = [["settings", "Abrir ou fechar este painel (deixa o overlay clicável)"], ["ult", "Inimigo 1–5 usou a ultimate", " + 1 … 5"],
   ["buyback", "Inimigo 1–5 deu buyback", " + 1 … 5"], ["roshan", "Roshan morreu"], ["tormentor", "Tormentor morreu"], ["enemies", "Escolher os heróis inimigos"],
-  ["draft", "Mostrar ou esconder o painel de draft"], ["guide", "Mostrar ou esconder as notas do que vem aí"], ["mute", "Silenciar ou ligar a voz"], ["toggle", "Esconder ou mostrar o overlay"]];
+  ["draft", "Mostrar ou esconder o painel de draft"], ["guide", "Mostrar ou esconder as notas do que vem aí"], ["toggle", "Esconder ou mostrar o overlay"]];
 let keysSent = "";
 function applyHotkeys(keys) {
   if (!keys) return;
@@ -505,8 +505,7 @@ function applySettings() {
     const el = document.getElementById(id); if (document.activeElement !== el) el.value = v;
     document.getElementById(out).textContent = Math.round(v * 100) + "%";
   }
-  document.getElementById("unlock").checked = !!set.unlock; document.getElementById("voice").checked = set.voice !== false; document.getElementById("feedon").checked = set.feed !== false; document.getElementById("scanon").checked = set.scan !== false;
-  muted = set.voice === false;
+  document.getElementById("unlock").checked = !!set.unlock; document.getElementById("feedon").checked = set.feed !== false; document.getElementById("scanon").checked = set.scan !== false;
   // guidance level, and the category checkboxes when the player chooses for themselves
   const g = st.guidance;
   if (g) {
@@ -525,7 +524,6 @@ document.getElementById("level").onchange = (e) => saveSetting({ level: e.target
 document.getElementById("scale").oninput = (e) => saveSetting({ scale: Number(e.target.value) });
 document.getElementById("opacity").oninput = (e) => saveSetting({ opacity: Number(e.target.value) });
 document.getElementById("unlock").onchange = (e) => saveSetting({ unlock: e.target.checked });
-document.getElementById("voice").onchange = (e) => saveSetting({ voice: e.target.checked });
 document.getElementById("feedon").onchange = (e) => saveSetting({ feed: e.target.checked });
 document.getElementById("scanon").onchange = (e) => saveSetting({ scan: e.target.checked });
 document.getElementById("rebind").onclick = () => window.overlayShell && window.overlayShell.openSettings && window.overlayShell.openSettings();
@@ -575,8 +573,7 @@ function render() {
 const SHOW_MS = 6000;   // how long a tip stays before it fades
 function show(text) { const t = document.getElementById("toast"); t.textContent = text; t.classList.add("on"); hideAt = Date.now() + SHOW_MS; setTimeout(() => { if (Date.now() >= hideAt) t.classList.remove("on"); }, SHOW_MS + 50); }
 function toast(text, kind, short) {
-  show(short || text);   // one short line on screen; the full sentence is spoken
-  if (q.get("voice") !== "0" && !muted && "speechSynthesis" in window) { const u = new SpeechSynthesisUtterance(text.replace(/(\d+):00/g, "$1 minutes")); u.rate = 1.05; speechSynthesis.speak(u); }
+  show(short || text);   // only the visual alert; never speak during the match
 }
 function load() { fetch("/api/state").then((r) => r.json()).then((j) => { rules = j.rules; st = j.status; render(); }).catch(() => setTimeout(load, 2000)); }
 function connect() {
