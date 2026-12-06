@@ -1,4 +1,4 @@
-// DOTA EDGE Companion: a small local program that listens to Dota 2's official Game State Integration feed
+// FORMULADOTA Companion: a small local program that listens to Dota 2's official Game State Integration feed
 // and shows / speaks role-based reminders (runes, lotus pools, Tormentor, lost towers, TP scroll, buyback).
 //
 // It never reads or modifies the game. Dota itself sends the data to http://127.0.0.1:<port>/gsi because of a
@@ -35,6 +35,9 @@ var indexHTML []byte
 
 //go:embed web/overlay.html
 var overlayHTML []byte
+
+//go:embed web/formuladota-mark.png
+var formulaDotaMark []byte
 
 // Alegreya Sans (SIL Open Font License), the closest open typeface to the game's own interface font.
 //
@@ -724,7 +727,7 @@ func dotaCfgDirs(custom string) []string {
 }
 
 func gsiFile(port int, token string) string {
-	return fmt.Sprintf(`"DOTA EDGE Companion"
+	return fmt.Sprintf(`"FORMULADOTA Companion"
 {
 	"uri"       "http://127.0.0.1:%d/gsi"
 	"timeout"   "5.0"
@@ -872,6 +875,10 @@ func (s *server) routes(mux *http.ServeMux) {
 		_, _ = w.Write(indexHTML)
 	})
 	mux.Handle("/web/fonts/", http.FileServer(http.FS(fontFiles)))
+	mux.HandleFunc("/web/formuladota-mark.png", func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "image/png")
+		_, _ = w.Write(formulaDotaMark)
+	})
 	mux.HandleFunc("/overlay", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
 		_, _ = w.Write(overlayHTML)

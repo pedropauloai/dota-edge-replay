@@ -29,7 +29,7 @@ jobs:
           name: companion-windows
           path: companion/companion.exe
   overlay:
-    runs-on: ubuntu-latest
+    runs-on: windows-latest
     permissions:
       contents: write   # publishes the Windows build as a release when main changes
     steps:
@@ -44,19 +44,20 @@ jobs:
         working-directory: companion/overlay
       - uses: actions/upload-artifact@v4
         with:
-          name: overlay-windows
+          name: FORMULADOTA-Overlay-Windows-x64
           path: companion/overlay/dist
-      # One rolling pre-release, so the website can link a download that needs no GitHub login.
+      # Rolling prerelease for Windows test builds.
       - name: Publish the Windows build
+        shell: bash
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          (cd companion/overlay/dist && zip -qr ../DOTA-EDGE-Overlay-win64.zip .)
-          notes="Early version of the DOTA EDGE in-game overlay for Windows, rebuilt automatically from main (commit ${GITHUB_SHA::7}). Unsigned and not yet verified over a live Dota 2 game: try it in a bot match first."
-          gh release view overlay-latest >/dev/null 2>&1 || gh release create overlay-latest --prerelease --title "DOTA EDGE Overlay (latest build)" --notes "$notes"
-          gh release upload overlay-latest companion/overlay/DOTA-EDGE-Overlay-win64.zip --clobber
-          gh release edit overlay-latest --notes "$notes"
+          powershell -NoProfile -Command "Compress-Archive -Path 'companion/overlay/dist/*' -DestinationPath 'companion/overlay/FORMULADOTA-Overlay-win64.zip' -Force"
+          notes="Versão de teste do FORMULADOTA Overlay para Windows (commit ${GITHUB_SHA::7}). Executável sem assinatura digital. Teste primeiro em uma partida contra bots."
+          gh release view overlay-latest >/dev/null 2>&1 || gh release create overlay-latest --prerelease --title "FORMULADOTA Overlay (Windows)" --notes "$notes"
+          gh release upload overlay-latest companion/overlay/FORMULADOTA-Overlay-win64.zip --clobber
+          gh release edit overlay-latest --title "FORMULADOTA Overlay (Windows)" --notes "$notes"
   data:
     runs-on: ubuntu-latest
     steps:
