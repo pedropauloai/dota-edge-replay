@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; img-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'">
+<title>Ativação · FORMULADOTA Overlay</title>
+<style>
+  :root{color-scheme:dark;font:15px/1.45 "Segoe UI",sans-serif;background:#171314;color:#faf7f7}
+  *{box-sizing:border-box}
+  body{margin:0;padding:30px 34px;border-top:3px solid #fc4d60}
+  header{display:flex;align-items:center;gap:12px;font-weight:700;letter-spacing:.11em;font-size:12px}
+  img{width:40px;height:40px}
+  h1{font-size:26px;line-height:1.2;margin:22px 0 8px}
+  p{color:#d4cacc;margin:0 0 17px}
+  .box{display:block;text-align:center;letter-spacing:.18em;font-size:26px;color:#fff2be;border:1px solid #5a373d;background:#261b1e;border-radius:8px;padding:10px;margin:0 0 15px}
+  .box[hidden],button[hidden]{display:none}
+  .actions{display:flex;gap:8px;flex-wrap:wrap}
+  button{cursor:pointer;padding:9px 12px;background:#2e2024;border:1px solid #5a373d;border-radius:7px;color:#fff;font:600 14px "Segoe UI",sans-serif}
+  button[data-primary]{background:#fc4d60;color:#190809;border-color:#fc4d60}
+  button:focus-visible{outline:2px solid #ffb6c0;outline-offset:3px}
+  small{display:block;margin-top:21px;color:#a39597}
+</style>
+</head>
+<body>
+<header><img src="./build/icon.png" alt="">FORMULADOTA OVERLAY</header>
+<h1 id="title">Verificando assinatura</h1>
+<p id="message" role="status" aria-live="polite">Um instante.</p>
+<output class="box" id="code" hidden></output>
+<div class="actions">
+ <button id="pair" data-primary hidden type="button">Gerar código</button>
+ <button id="approval" data-primary hidden type="button">Abrir site oficial</button>
+ <button id="verify" hidden type="button">Verificar novamente</button>
+ <button id="signout" hidden type="button">Sair neste PC</button>
+</div>
+<small>O overlay só roda com Battle Pass ativo. A aprovação acontece no site oficial e não exige digitar senha neste app.</small>
+<script src="./license-ui.js"></script>
+</body>
+</html>
