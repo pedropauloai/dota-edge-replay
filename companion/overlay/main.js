@@ -8,40 +8,97 @@
 //  - It cannot be closed by accident: closing is refused except through Quit in the tray menu.
 //  - The only thing it ever reads besides the companion is a screenshot of the top bar, to recognise the hero portraits.
 //  - If the companion process, the page or the renderer dies, it is restarted; the window stays on top.
-const { app, BrowserWindow, Tray, Menu, globalShortcut, ipcMain, nativeImage, screen, shell, desktopCapturer } = require("electron");
+const { app, BrowserWindow, Tray, Menu, globalShortcut, ipcMain, nativeImage, screen, shell, desktopCapturer, safeStorage } = require("electron");
 const fs = require("node:fs");
 const scan = require("./scan");
 const { spawn } = require("node:child_process");
 const path = require("node:path");
 const http = require("node:http");
+const { pathToFileURL } = require("node:url");
+const { createAPI, createStorage, createSession } = require("./license");
 
 const PORT = 4700;
 const URL = `http://127.0.0.1:${PORT}`;
-let win, tray, companion, visible = true, interact = false, quitting = false, restarts = 0;
+let win, tray, companion, licenseWindow, licenseSession, visible = true, interact = false, quitting = false;
+let activeRuntime = null, registerRuntimeHotkeys = () => {};
+const licenseFile = path.join(__dirname, "license.html");
+const licensePage = pathToFileURL(licenseFile).href;
 
 process.on("uncaughtException", (e) => console.error("overlay error:", e));   // never show a crash dialog over the game
 process.on("unhandledRejection", (e) => console.error("overlay error:", e));
 
-function startCompanion() {
-  const exe = process.platform === "win32" ? "companion.exe" : "companion";
-  const file = app.isPackaged ? path.join(process.resourcesPath, exe) : path.join(__dirname, "bin", exe);
-  const args = ["-no-open", "-port", String(PORT)];
-  if (process.argv.includes("--simulate")) args.push("-simulate");   // fake match, to try the overlay without Dota
-  companion = spawn(file, args, { stdio: "ignore", windowsHide: true });
-  companion.on("error", (e) => console.error("could not start the companion:", e.message));
-  companion.on("exit", () => {            // keep it alive for the whole session
-    if (quitting) return;
-    restarts += 1;
-    setTimeout(startCompanion, Math.min(10000, 500 * restarts));
+function createLicenseWindow() {
+  if (quitting) return;
+  if (licenseWindow && !licenseWindow.isDestroyed()) { licenseWindow.show(); licenseWindow.focus(); return; }
+  const view = new BrowserWindow({
+    width: 560, height: 444, minWidth: 475, minHeight: 400, title: "Ativação · FORMULADOTA Overlay",
+    autoHideMenuBar: true, show: false, backgroundColor: "#171314", icon: path.join(__dirname, "build", "icon.png"),
+    webPreferences: { preload: path.join(__dirname, "license-preload.js"), contextIsolation: true, sandbox: true, nodeIntegration: false },
   });
+  licenseWindow = view;
+  view.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
+  view.webContents.on("will-navigate", (e) => e.preventDefault());
+  view.once("ready-to-show", () => { if (licenseWindow === view) view.show(); });
+  view.on("closed", () => { if (licenseWindow === view) licenseWindow = null; });
+  view.loadFile(licenseFile).catch(() => {});
 }
 
-// Resolve once the companion answers, so the window never loads an error page.
-function whenReady(tries = 50) {
-  return new Promise((resolve, reject) => {
-    const attempt = (n) => http.get(`${URL}/api/state`, (res) => { res.resume(); resolve(); })
-      .on("error", () => (n ? setTimeout(() => attempt(n - 1), 200) : reject(new Error("companion did not start"))));
-    attempt(tries);
+function disableRuntime() {
+  activeRuntime = null;
+  globalShortcut.unregisterAll();
+  const child = companion; companion = null;
+  if (child) child.kill();
+  const view = win; win = null;
+  if (view && !view.isDestroyed()) view.destroy();
+  interact = false;
+  if (tray) tray.setContextMenu(menu());
+}
+
+function beginRuntime(token) {
+  const run = { token, restarts: 0 };
+  activeRuntime = run;
+  launch(run);
+}
+
+function launch(run) {
+  if (activeRuntime !== run || quitting) return;
+  const exe = process.platform === "win32" ? "companion.exe" : "companion";
+  const file = app.isPackaged ? path.join(process.resourcesPath, exe) : path.join(__dirname, "bin", exe);
+  const args = ["-no-open", "-port", String(PORT), "-overlay-ready"];
+  if (!app.isPackaged && process.argv.includes("--simulate")) args.push("-simulate");
+  const child = spawn(file, args, { stdio: ["pipe", "pipe", "ignore"], windowsHide: true });
+  companion = child;
+  let output = "", ready = false, done = false;
+  const timeout = setTimeout(() => { if (!ready) child.kill(); }, 12000);
+  const lost = () => {
+    if (done) return;
+    done = true; clearTimeout(timeout);
+    if (companion === child) companion = null;
+    if (activeRuntime !== run || quitting) return;
+    const view = win; win = null;
+    if (view && !view.isDestroyed()) view.destroy();
+    globalShortcut.unregisterAll();
+    // An intended child exit always came after disableRuntime, so will not reach here.
+    if (ready) {
+      licenseSession.verify().then(() => { if (licenseSession.state().status !== "active") createLicenseWindow(); });
+      return;
+    }
+    if (++run.restarts <= 2) setTimeout(() => launch(run), 1000 * run.restarts);
+    else { licenseSession.runtimeError(); createLicenseWindow(); }
+  };
+  child.once("error", lost);
+  child.once("exit", lost);
+  child.stdin.on("error", () => {});
+  child.stdin.end(run.token + "\n");
+  child.stdout.on("data", (buf) => {
+    if (ready || done || activeRuntime !== run || child !== companion) return;
+    output += buf.toString("utf8");
+    if (output.length > 1024) { child.kill(); return; }
+    if (!output.split(/\r?\n/).includes("FORMULADOTA_OVERLAY_READY")) return;
+    clearTimeout(timeout); ready = true;
+    registerRuntimeHotkeys();
+    createWindow(run);
+    tray.setContextMenu(menu());
   });
 }
 
@@ -55,13 +112,14 @@ function setInteract(on) {
   tray.setContextMenu(menu());
 }
 
-function createWindow() {
+function createWindow(run) {
+  if (quitting || activeRuntime !== run || win) return;
   const { bounds } = screen.getPrimaryDisplay();
   win = new BrowserWindow({
     ...bounds, transparent: true, frame: false, resizable: false, movable: false, focusable: false, skipTaskbar: true,
     minimizable: false, maximizable: false, closable: false, hasShadow: false, alwaysOnTop: true, show: false, backgroundColor: "#00000000",
     icon: path.join(__dirname, "build", "icon.png"),
-    webPreferences: { backgroundThrottling: false, autoplayPolicy: "no-user-gesture-required", preload: path.join(__dirname, "preload.js") },
+    webPreferences: { backgroundThrottling: false, autoplayPolicy: "no-user-gesture-required", preload: path.join(__dirname, "preload.js"), contextIsolation: true, sandbox: true, nodeIntegration: false },
   });
   win.setAlwaysOnTop(true, "screen-saver");   // above borderless-windowed games
   // Every click goes through to the game. Mouse moves are still forwarded to the page so it can ask to
@@ -69,15 +127,21 @@ function createWindow() {
   win.setIgnoreMouseEvents(true, { forward: true });
   win.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true });
   win.on("close", (e) => { if (!quitting) e.preventDefault(); });               // no accidental close
-  win.on("closed", () => { win = null; if (!quitting) setTimeout(createWindow, 500); });
-  win.webContents.on("render-process-gone", () => { if (!quitting) setTimeout(() => win && !win.isDestroyed() && win.reload(), 500); });
-  win.webContents.on("did-fail-load", () => { if (!quitting) setTimeout(() => win && !win.isDestroyed() && win.loadURL(`${URL}/overlay`), 2000); });
+  const view = win;
+  win.on("closed", () => {
+    if (view !== win) return;
+    win = null;
+    if (!quitting && activeRuntime === run && companion) setTimeout(() => createWindow(run), 500);
+  });
+  win.webContents.on("render-process-gone", () => { if (!quitting) setTimeout(() => view === win && !view.isDestroyed() && view.reload(), 500); });
+  win.webContents.on("did-fail-load", () => { if (!quitting) setTimeout(() => view === win && !view.isDestroyed() && view.loadURL(`${URL}/overlay`), 2000); });
   win.webContents.on("did-finish-load", () => js(`setInteract(${interact})`));
   win.webContents.setWindowOpenHandler(() => ({ action: "deny" }));             // the page never opens windows
-  win.webContents.on("will-navigate", (e, to) => { if (!to.startsWith(URL)) e.preventDefault(); });
+  win.webContents.on("will-navigate", (e, to) => { if (to !== URL + "/overlay") e.preventDefault(); });
   win.loadURL(`${URL}/overlay`);
-  win.once("ready-to-show", () => { if (visible) win.showInactive(); });
-  if (process.env.OVERLAY_SELFTEST) setTimeout(async () => {   // CI / headless check: page loaded and talking to the companion
+  win.once("ready-to-show", () => { if (activeRuntime === run && view === win && visible) view.showInactive(); });
+  if (!app.isPackaged && process.env.OVERLAY_SELFTEST) setTimeout(async () => {   // CI / headless check: page loaded and talking to the companion
+    if (view !== win || view.isDestroyed()) return;
     const r = await win.webContents.executeJavaScript("JSON.stringify({live: document.getElementById('hud').className, chips: document.querySelectorAll('.chip').length, skills: document.querySelectorAll('.skill').length, shell: !!window.overlayShell, locked: !document.body.classList.contains('interact') && !document.body.classList.contains('unlock'), rules: rules.length})");
     win.close();   // must be refused
     console.log("SELFTEST", r, "alwaysOnTop", win.isAlwaysOnTop(), "stillOpenAfterClose", !win.isDestroyed(), "bounds", JSON.stringify(win.getBounds()));
@@ -92,26 +156,29 @@ function toggle() {
 }
 
 function menu() {
+  const enabled = Boolean(activeRuntime && win && !win.isDestroyed());
   return Menu.buildFromTemplate([
-    { label: (interact ? "Close" : "Open") + " overlay settings  (Ctrl+Alt+Space)", click: () => setInteract(!interact) },
-    { label: visible ? "Hide overlay  (Ctrl+Shift+O)" : "Show overlay  (Ctrl+Shift+O)", click: toggle },
-    { label: "Pick enemy heroes  (Ctrl+Alt+E)", click: () => { setInteract(true); js("openPicker()"); } },
-    { label: "Mute / unmute voice  (Ctrl+Shift+M)", click: () => js("toggleMute()") },
-    { label: "Settings page in browser…", click: () => shell.openExternal(URL) },
+    { label: "Ativação do Battle Pass", click: createLicenseWindow },
     { type: "separator" },
-    { label: "Quit", click: () => { quitting = true; app.quit(); } },
+    { label: (interact ? "Fechar" : "Abrir") + " ajustes do overlay (Ctrl+Alt+Espaço)", enabled, click: () => setInteract(!interact) },
+    { label: visible ? "Ocultar overlay (Ctrl+Shift+O)" : "Mostrar overlay (Ctrl+Shift+O)", enabled, click: toggle },
+    { label: "Escolher heróis inimigos (Ctrl+Alt+E)", enabled, click: () => { setInteract(true); js("openPicker()"); } },
+    { label: "Ajustes no navegador", enabled, click: () => shell.openExternal(URL) },
+    { type: "separator" },
+    { label: "Sair", click: () => { quitting = true; app.quit(); } },
   ]);
 }
 
 if (!app.requestSingleInstanceLock()) app.quit();
 else app.whenReady().then(async () => {
-  startCompanion();
   const icon = nativeImage.createFromPath(path.join(__dirname, "build", "tray.png"));
   tray = new Tray(icon.isEmpty() ? nativeImage.createEmpty() : icon.resize({ width: 16, height: 16 }));
   tray.setToolTip("FORMULADOTA Overlay");
+  tray.on("double-click", createLicenseWindow);
   tray.setContextMenu(menu());
 
   const post = (pathname, body) => {
+    if (!activeRuntime || !companion) return;
     const req = http.request(`${URL}${pathname}`, { method: "POST", headers: { "Content-Type": "application/json" } });
     req.on("error", () => {}); req.end(JSON.stringify(body));
   };
@@ -121,7 +188,6 @@ else app.whenReady().then(async () => {
   const actions = {
     settings: () => setInteract(!interact),                              // access the overlay: settings + clickable buttons
     toggle,
-    mute: () => js("toggleMute()"),
     enemies: () => { setInteract(true); js("openPicker()"); },
     draft: () => { draftOpen = !draftOpen; post("/api/draft", { open: draftOpen }); },   // manual draft panel
     guide: () => js("toggleFeed()"),                                     // the one-line coming-up notes
@@ -137,23 +203,28 @@ else app.whenReady().then(async () => {
       key(keys.buyback && `${keys.buyback}+${n}`, () => post("/api/cast", { slot: n, buyback: true })); // enemy N bought back
     }
   };
-  registerHotkeys({ settings: "Control+Alt+Space", toggle: "Control+Shift+O", mute: "Control+Shift+M", enemies: "Control+Alt+E", draft: "Control+Alt+D",
+  registerRuntimeHotkeys = () => registerHotkeys({ settings: "Control+Alt+Space", toggle: "Control+Shift+O", enemies: "Control+Alt+E", draft: "Control+Alt+D",
     guide: "Control+Alt+G", roshan: "Control+Alt+R", tormentor: "Control+Alt+T", ult: "Control+Alt", buyback: "Control+Alt+Shift" });   // defaults until the page reports the saved ones
-  ipcMain.on("hotkeys", (_e, keys) => { if (keys && typeof keys === "object") registerHotkeys(keys); });
-  ipcMain.on("open-settings", () => shell.openExternal(`${URL}/#hotkeys`));
+  const fromOverlay = (e) => Boolean(activeRuntime && win && !win.isDestroyed() && e.sender === win.webContents &&
+    e.senderFrame && e.senderFrame === win.webContents.mainFrame && e.senderFrame.url === URL + "/overlay");
+  ipcMain.on("hotkeys", (e, keys) => { if (fromOverlay(e) && keys && typeof keys === "object") registerHotkeys(keys); });
+  ipcMain.on("open-settings", (e) => { if (fromOverlay(e)) shell.openExternal(URL + "/#hotkeys"); });
 
   // Read the hero lineups from a picture of the screen (see scan.js). Nothing is read from the game itself.
   let templates = null, scanning = false;
   const getJSON = (pathname) => new Promise((resolve, reject) => http.get(`${URL}${pathname}`, (res) => {
     let body = ""; res.setEncoding("utf8"); res.on("data", (d) => { body += d; }); res.on("end", () => { try { resolve(JSON.parse(body)); } catch (e) { reject(e); } });
   }).on("error", reject));
-  ipcMain.handle("scan", async (_e, own) => {
+  ipcMain.handle("scan", async (e, own) => {
+    if (!fromOverlay(e)) return { ok: false, reason: "inativo", slots: [] };
     if (scanning) return { ok: false, reason: "busy", slots: [] };
     scanning = true;
     try {
       if (!templates) templates = scan.load(await getJSON("/api/scan"));
+      if (!fromOverlay(e)) return { ok: false, reason: "inativo", slots: [] };
       const display = screen.getPrimaryDisplay(), { width, height } = display.size, w = Math.min(1600, width);
       const sources = await desktopCapturer.getSources({ types: ["screen"], thumbnailSize: { width: w, height: Math.round((height * w) / width) } });
+      if (!fromOverlay(e)) return { ok: false, reason: "inativo", slots: [] };
       const src = sources.find((x) => String(x.display_id) === String(display.id)) || sources[0];
       if (!src || src.thumbnail.isEmpty()) return { ok: false, reason: "no screenshot", slots: [] };
       const size = src.thumbnail.getSize(), result = await scan.detect(src.thumbnail.toBitmap(), size.width, size.height, templates, String(own || ""));
@@ -166,15 +237,36 @@ else app.whenReady().then(async () => {
     } catch (e) { return { ok: false, reason: String(e && e.message || e), slots: [] }; } finally { scanning = false; }
   });
 
-  ipcMain.on("clickable", (_e, on) => win && !win.isDestroyed() && win.setIgnoreMouseEvents(!on, { forward: true }));
-  ipcMain.on("interact", (_e, on) => setInteract(on));
+  ipcMain.on("clickable", (e, on) => { if (fromOverlay(e)) win.setIgnoreMouseEvents(!on, { forward: true }); });
+  ipcMain.on("interact", (e, on) => { if (fromOverlay(e)) setInteract(on); });
   // Some games re-assert their own topmost state; put the overlay back on top regularly.
   setInterval(() => { if (win && !win.isDestroyed() && visible) win.setAlwaysOnTop(true, "screen-saver"); }, 5000);
 
-  try { await whenReady(); createWindow(); } catch (e) { console.error(e.message); quitting = true; app.quit(); }
+  let last = "checking";
+  licenseSession = createSession({
+    api: createAPI(), storage: createStorage(app.getPath("userData"), safeStorage),
+    enable: beginRuntime, disable: disableRuntime,
+    setStatus: (state) => {
+      if (state.status === "active" && last !== "active" && licenseWindow && !licenseWindow.isDestroyed()) licenseWindow.close();
+      if (last === "active" && state.status !== "active" && state.status !== "checking" && !quitting) createLicenseWindow();
+      last = state.status;
+      if (licenseWindow && !licenseWindow.isDestroyed()) licenseWindow.webContents.send("license:state", state);
+      if (tray) tray.setContextMenu(menu());
+    },
+  });
+  const fromLicense = (e) => Boolean(licenseWindow && !licenseWindow.isDestroyed() && e.sender === licenseWindow.webContents &&
+    e.senderFrame && e.senderFrame === licenseWindow.webContents.mainFrame && e.senderFrame.url === licensePage);
+  const secured = (channel, fn) => ipcMain.handle("license:" + channel, (e) => { if (!fromLicense(e)) return; return fn(); });
+  secured("status", licenseSession.state);
+  secured("pair", licenseSession.pair);
+  secured("verify", licenseSession.verify);
+  secured("signout", licenseSession.signOut);
+  secured("approval", () => { const url = licenseSession.approval(); if (url) return shell.openExternal(url); });
+  await licenseSession.init();
+  if (licenseSession.state().status !== "active") createLicenseWindow();
 });
 
-app.on("second-instance", () => {});         // a second launch does nothing; the first keeps running
+app.on("second-instance", () => { if (app.isReady() && tray) createLicenseWindow(); });
 app.on("window-all-closed", () => {});       // keep running in the tray
 app.on("before-quit", () => { quitting = true; });
-app.on("will-quit", () => { globalShortcut.unregisterAll(); if (companion) companion.kill(); });
+app.on("will-quit", () => { if (licenseSession) licenseSession.dispose(); else disableRuntime(); });

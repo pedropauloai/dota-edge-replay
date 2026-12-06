@@ -10,7 +10,7 @@ fs.mkdirSync(bin, { recursive: true });
 
 async function main() {
   const companion = path.join(bin, "companion.exe");
-  const build = spawnSync("go", ["build", "-ldflags", "-s -w", "-o", companion, "."], {
+  const build = spawnSync("go", ["build", "-ldflags", "-s -w -X main.requireOverlayLicense=1", "-o", companion, "."], {
     cwd: path.resolve(dir, ".."),
     env: { ...process.env, GOOS: "windows", GOARCH: "amd64", CGO_ENABLED: "0" },
     stdio: "inherit",

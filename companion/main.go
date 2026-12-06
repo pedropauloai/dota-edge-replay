@@ -1,5 +1,5 @@
 // FORMULADOTA Companion: a small local program that listens to Dota 2's official Game State Integration feed
-// and shows / speaks role-based reminders (runes, lotus pools, Tormentor, lost towers, TP scroll, buyback).
+// and shows role-based reminders (runes, lotus pools, Tormentor, lost towers, TP scroll, buyback).
 //
 // It never reads or modifies the game. Dota itself sends the data to http://127.0.0.1:<port>/gsi because of a
 // config file in the game's cfg/gamestate_integration folder, which `-install` writes.
@@ -18,6 +18,7 @@ import (
 	"fmt"
 	"io"
 	"log"
+	"net"
 	"net/http"
 	"os"
 	"os/exec"
@@ -1279,8 +1280,28 @@ func main() {
 	lan := flag.Bool("lan", false, "also accept connections from your home network, to open the widget on a phone")
 	dumpPath := flag.String("dump", "", "append every raw game payload to this file (for troubleshooting)")
 	noOpen := flag.Bool("no-open", false, "do not open the browser")
+	overlayReady := flag.Bool("overlay-ready", false, "notify the desktop overlay when the local listener is ready")
 	flag.Parse()
 	log.SetFlags(log.Ltime)
+	if requireOverlayLicense == "1" {
+		if !*overlayReady || *lan || *sim || *doInstall || *dumpPath != "" {
+			log.Fatal("Abra o aplicativo FORMULADOTA Overlay para ativar este executável.")
+		}
+		token, err := readOverlayToken(os.Stdin)
+		client := overlayLicenseClient()
+		if err != nil || !isOverlayActive(client, overlayLicenseCheckURL, token) {
+			log.Fatal("Battle Pass não verificado.")
+		}
+		go func() {
+			ticker := time.NewTicker(overlayLicenseInterval)
+			defer ticker.Stop()
+			for range ticker.C {
+				if !isOverlayActive(client, overlayLicenseCheckURL, token) {
+					log.Fatal("Verificação do Battle Pass interrompida.")
+				}
+			}
+		}()
+	}
 
 	cfg, cfgPath := loadConfig()
 	s := &server{cfg: cfg, cfgPath: cfgPath, engine: &Engine{Rules: loadRules(), Role: cfg.Role}, subs: map[chan []byte]bool{}, state: "waiting", carried: map[string][]string{}, roles: map[string]int{}, announced: map[string]bool{}}
@@ -1349,5 +1370,13 @@ func main() {
 	if !*noOpen {
 		go func() { time.Sleep(400 * time.Millisecond); openBrowser(url) }()
 	}
-	log.Fatal(http.ListenAndServe(fmt.Sprintf("%s:%d", host, *port), mux))
+	listener, err := net.Listen("tcp", fmt.Sprintf("%s:%d", host, *port))
+	if err != nil {
+		log.Fatal(err)
+	}
+	defer listener.Close()
+	if *overlayReady {
+		fmt.Fprintln(os.Stdout, "FORMULADOTA_OVERLAY_READY")
+	}
+	log.Fatal(http.Serve(listener, mux))
 }
