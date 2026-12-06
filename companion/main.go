@@ -36,6 +36,9 @@ var indexHTML []byte
 //go:embed web/overlay.html
 var overlayHTML []byte
 
+//go:embed web/formuladota-mark.png
+var formulaDotaMark []byte
+
 // Alegreya Sans (SIL Open Font License), the closest open typeface to the game's own interface font.
 //
 //go:embed web/fonts
@@ -872,6 +875,10 @@ func (s *server) routes(mux *http.ServeMux) {
 		_, _ = w.Write(indexHTML)
 	})
 	mux.Handle("/web/fonts/", http.FileServer(http.FS(fontFiles)))
+	mux.HandleFunc("/web/formuladota-mark.png", func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "image/png")
+		_, _ = w.Write(formulaDotaMark)
+	})
 	mux.HandleFunc("/overlay", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
 		_, _ = w.Write(overlayHTML)

@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="pt-BR">
 <meta charset="utf-8">
 <title>FORMULADOTA Overlay</title>
 <style>
@@ -128,6 +128,72 @@
   #grid button { aspect-ratio: 1; overflow: hidden; color: #cfd3d8; font: 600 9px/1.1 "Segoe UI", system-ui, sans-serif; padding: 2px; background: none; border: 2px solid transparent; border-radius: 8px; cursor: pointer; opacity: .75; }
   #grid button:hover { opacity: 1; } #grid button.on { border-color: #ff5a47; opacity: 1; background: rgba(255,90,71,.2); }
   #grid img { width: 100%; height: 100%; object-fit: contain; display: block; }
+
+  /* FORMULADOTA: compact edge modules keep the centre of the game clear. */
+  :root { --fd-ink: #f7f2ef; --fd-muted: #bcb2b1; --fd-red: #f16168; --fd-line: #654148; --fd-frame: #181318; --fd-gold: #f3c46c; --fd-green: #6be4a5; }
+  body { color: var(--fd-ink); font-family: "Segoe UI", system-ui, sans-serif; }
+  .fd-heading { display:flex; width:100%; align-items:center; gap:7px; min-height:22px; box-sizing:border-box; color:var(--fd-ink); font-size:10px; font-weight:800; letter-spacing:.07em; text-transform:uppercase; }
+  .fd-heading img { width:17px; height:17px; object-fit:contain; }
+  .fd-heading small { color:var(--fd-muted); font-size:9px; font-weight:700; letter-spacing:.12em; margin-left:auto; }
+  #strip,#enemies { width: max-content; max-width:min(304px,36vw); border:1px solid var(--fd-line); border-top:2px solid var(--fd-red); border-radius:7px; padding:7px 9px 9px; background:linear-gradient(135deg,rgba(26,17,22,.96),rgba(14,15,18,.94)); box-shadow:0 5px 17px #0007; }
+  #strip { min-width:min(250px,34vw); justify-items:stretch; }
+  #enemies { min-width:min(212px,30vw); }
+  .chip { background:#100d12aa; border-radius:4px; text-shadow:none; padding:4px 7px; min-height:22px; align-items:center; font-size:12px; }
+  .chip b { margin-left:auto; color:var(--fd-gold); white-space:nowrap; }
+  .chip.ready b { color:var(--fd-green); }
+  .chip.ult { border-left-color:var(--fd-red); }
+  .chip.soon { background:#63323b69; }
+  .fd-label { color:var(--fd-muted); font-size:9px; font-weight:800; text-transform:uppercase; letter-spacing:.15em; padding:3px 0 1px; }
+  .erow { padding:2px 3px; border-radius:4px; background:#100d127a; }
+  .who img { border-radius:4px; }
+  .skill,.skill.item,.skill.bb { border-radius:4px; }
+  .skill { width:33px; height:33px; }
+  #tools { flex-wrap:wrap; }
+  #tools button, #pickbtn, #dtabs button, #dreset, #dguide, #gtabs button { border-color:var(--fd-line); background:#20191e; }
+  #datainfo { color:var(--fd-muted); font-size:9px; }
+  #toast { background:#1a1318ee; border:1px solid var(--fd-line); border-left:3px solid var(--fd-red); padding:8px 12px; color:var(--fd-ink); text-align:left; border-radius:6px; }
+  #toast.on { opacity:1; }
+  #feed { max-width:min(340px,37vw); }
+  .fline { background:#1a1318eb; color:var(--fd-ink); border-radius:5px; padding:4px 9px; }
+  .fline b { color:var(--fd-gold); }
+  #draft,#guide,#panel,#picker,#itemmenu { background:linear-gradient(145deg,#24181fee,#131217fc); border-color:var(--fd-line); border-top:2px solid var(--fd-red); border-radius:8px; box-sizing:border-box; }
+  #draft { width:min(500px,92vw); padding:14px; }
+  #draft h2, #guide h2, #panel h2 { font-size:15px; }
+  #panel { width:min(490px,92vw); }
+  #dstep { border-left-color:var(--fd-red); background:#5227306e; }
+  #dtabs button.on,#gclose,#panel h2 button,#picker h2 button,#myrole button.on { color:#160d12; background:#f48485; border-color:#f48485; }
+  #dtabs button { min-width:0; padding:4px; }
+  #gtabs button.on,.sug:hover { border-color:var(--fd-red); }
+  #dgrid { grid-template-columns:repeat(16,minmax(0,1fr)); }
+  #hud.draft #toast { display:none; }
+  #demo-ui { display:none; }
+  body.fd-demo { background:#101013; }
+  body.fd-demo #demo-ui { display:block; }
+  .fd-demo #hud { inset:71px 0 44px; }
+  .fd-demo #strip { top:5%; right:clamp(10px,2vw,28px); }
+  .fd-demo #enemies { top:23%; left:clamp(10px,2vw,28px); }
+  .fd-demo #feed,.fd-demo #toast { right:clamp(10px,2vw,28px); }
+  .fd-demo.fd-settings #panel { display:block; pointer-events:auto; z-index:5; }
+  .fd-demo #draft { top:4%; right:clamp(10px,3vw,40px); }
+  .fd-demo #itemmenu { z-index:3; }
+  .demo-bar { position:fixed; inset:0 0 auto; min-height:70px; box-sizing:border-box; z-index:6; display:flex; align-items:center; justify-content:space-between; gap:10px; padding:12px clamp(10px,3vw,36px); background:#151117; border-bottom:1px solid #47323a; }
+  .demo-title { display:flex; align-items:center; gap:10px; }
+  .demo-title img { width:35px; height:35px; object-fit:contain; }
+  .demo-title strong,.demo-title small { display:block; }
+  .demo-title strong { font-size:17px; line-height:1.07; letter-spacing:.05em; }
+  .demo-title small,.demo-foot { color:#c0b5bb; font-size:11px; }
+  .demo-actions { display:flex; gap:6px; flex-wrap:wrap; justify-content:flex-end; }
+  .demo-actions button { background:#2a2029; color:#f7efef; border:1px solid #654148; border-radius:5px; padding:7px 11px; font:700 12px "Segoe UI",sans-serif; cursor:pointer; }
+  .demo-actions button[aria-pressed="true"], .demo-actions button:hover { background:#69303d; border-color:#ec6873; }
+  .demo-actions button:focus-visible { outline:2px solid #ff9ca0; outline-offset:2px; }
+  .demo-field { position:fixed; inset:71px 0 44px; background:#182022; overflow:hidden; }
+  .demo-field::after { content:""; position:absolute; inset:0; background:radial-gradient(ellipse at center,transparent 32%,#0c0d10a8 98%); pointer-events:none; }
+  .demo-field svg { width:100%; height:100%; }
+  .demo-clock { position:absolute; left:50%; top:7%; transform:translateX(-50%); text-align:center; color:#eee8e8; z-index:1; border:1px solid #69575c; border-radius:7px; background:#18141be8; padding:6px 15px; font-size:20px; font-variant-numeric:tabular-nums; }
+  .demo-clock small { display:block; font-size:9px; color:#c4b4bc; letter-spacing:.14em; text-transform:uppercase; }
+  .demo-foot { position:fixed; inset:auto 0 0; min-height:44px; box-sizing:border-box; padding:12px clamp(10px,3vw,36px); background:#151117; border-top:1px solid #47323a; }
+  @media(max-width:650px) { .demo-bar{min-height:92px}.demo-field,.fd-demo #hud{top:92px}.demo-title strong{font-size:13px}.demo-title img{width:25px;height:25px}.demo-actions button{padding:6px;font-size:11px} .fd-demo #enemies{top:26%;max-width:44vw}.fd-demo #strip{max-width:42vw;min-width:37vw;top:14%}.fd-demo #strip .chip{font-size:10px}.fd-demo #strip img{display:none}.fd-demo .fd-heading small{display:none}.fd-demo #tools button{font-size:10px}.fd-demo #feed{max-width:48vw}.fd-demo #toast{bottom:16%;max-width:45vw}.fd-demo #feed{bottom:calc(16% + 66px)} }
+
 </style>
 <div id="hud"><div id="toast"></div><div id="strip"></div><div id="feed"></div><div id="enemies"></div>
   <div id="panel" class="clickable">
@@ -162,9 +228,35 @@
   <div id="itemmenu" class="clickable"><b id="itemtitle"></b><div id="itemgrid"></div></div>
   <div id="picker" class="clickable"><h2><span id="picktitle">Escolha os cinco heróis inimigos</span><button id="pickdone">Pronto</button></h2><div id="grid"></div></div>
 </div>
+
+<section id="demo-ui" aria-label="Simulação do overlay sem Dota 2">
+  <header class="demo-bar"><div class="demo-title"><img src="/web/formuladota-mark.png" alt=""><div><strong>FORMULADOTA</strong><small>Overlay · ambiente de demonstração</small></div></div>
+  <div class="demo-actions"><button type="button" id="demo-game" aria-pressed="true">Partida</button><button type="button" id="demo-draft" aria-pressed="false">Draft</button><button type="button" id="demo-settings" aria-pressed="false">Ajustes</button><button type="button" id="demo-play" aria-pressed="false">Rodar relógio</button></div></header>
+  <div class="demo-field" aria-hidden="true">
+    <svg viewBox="0 0 1280 720" preserveAspectRatio="xMidYMid slice">
+      <defs>
+        <linearGradient id="terrain" x2="1" y2="1"><stop stop-color="#324a3b"/><stop offset=".53" stop-color="#203333"/><stop offset="1" stop-color="#4a292b"/></linearGradient>
+        <pattern id="grid-lines" width="38" height="38" patternUnits="userSpaceOnUse"><path d="M0 38V0H38" fill="none" stroke="#abc4b8" stroke-opacity=".11"/></pattern>
+        <radialGradient id="focus"><stop stop-color="#a4c4ab" stop-opacity=".15"/><stop offset="1" stop-color="#a4c4ab" stop-opacity="0"/></radialGradient>
+      </defs>
+      <rect width="1280" height="720" fill="url(#terrain)"/><rect width="1280" height="720" fill="url(#grid-lines)"/>
+      <path d="M-50 173 C280 280 390 99 628 328 S969 560 1350 427" fill="none" stroke="#0f252e" stroke-width="87"/>
+      <path d="M-50 173 C280 280 390 99 628 328 S969 560 1350 427" fill="none" stroke="#466d73" opacity=".44" stroke-width="61"/>
+      <path d="M50 620 L1217 107 M80 620 L102 109 L1217 107 M80 620 L1140 596 L1217 107" fill="none" stroke="#0f1416" stroke-width="43" opacity=".52"/>
+      <path d="M50 620 L1217 107 M80 620 L102 109 L1217 107 M80 620 L1140 596 L1217 107" fill="none" stroke="#979284" stroke-width="26" opacity=".26"/>
+      <ellipse cx="638" cy="357" rx="430" ry="310" fill="url(#focus)"/>
+      <g fill="none" stroke-width="3"><path d="M405 468l13 13-13 13-13-13z M573 390l13 13-13 13-13-13z M96 190l13 13-13 13-13-13z" stroke="#8cc4a1" opacity=".65"/><path d="M794 264l13 13-13 13-13-13z M948 198l13 13-13 13-13-13z" stroke="#e67676" opacity=".64"/></g>
+      <g fill="#10171a" stroke="#c1bdb5" opacity=".62"><rect x="531" y="610" width="219" height="65" rx="7"/><rect x="269" y="621" width="247" height="54" rx="7"/><rect x="766" y="621" width="234" height="54" rx="7"/></g>
+      <g font-family="system-ui" font-size="10" fill="#a3aca3" opacity=".8" text-anchor="middle" letter-spacing="3"><text x="640" y="650">INVENTÁRIO ILUSTRATIVO</text><text x="392" y="652">STATUS DO HERÓI</text><text x="883" y="652">HABILIDADES</text></g>
+    </svg><div class="demo-clock"><small id="demo-stage">Partida simulada</small><b id="demo-clock">12:42</b></div>
+  </div>
+  <footer class="demo-foot">Dados fictícios. Não abre o Dota, não captura a tela e não conecta à partida.</footer>
+</section>
+
 <script>
 const q = new URLSearchParams(location.search);
-if (q.has("preview")) document.body.classList.add("preview");   // visible background for trying it in a browser
+const isDemo = q.has("preview") && !window.overlayShell;
+let demoPost, demoGuide;
 let rules = [], st = { clock: 0, role: 5, connected: false, state: "", cooldowns: [] }, hideAt = 0;
 const fmt = (t) => Math.floor(t / 60) + ":" + String(t % 60).padStart(2, "0");
 const nextAt = (r, c) => { let at = r.first; if (c > r.first) { if (!r.every) return null; at = r.first + Math.ceil((c - r.first) / r.every) * r.every; } return r.until && at > r.until ? null : at; };
@@ -173,7 +265,7 @@ const CDN = "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react
 const icon = (src) => { const i = document.createElement("img"); i.src = src; i.alt = ""; i.onerror = () => i.remove(); return i; };
 const skillIcon = (id) => icon(`${CDN}/${id.startsWith("item_") ? "items/" + id.slice(5) : "abilities/" + id}.png`);
 const heroIcon = (key) => icon(`${CDN}/heroes/icons/${key}.png`);
-const post = (url, body) => fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+const post = (url, body) => isDemo ? demoPost(url, body) : fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
 const chip = (cls, text, val, img) => { const d = document.createElement("div"), b = document.createElement("b"); d.className = "chip " + cls; d.textContent = text; if (img) d.prepend(img); b.textContent = val; d.append(b); return d; };
 
 const ROLE = { 1: "carry", 2: "mid", 3: "offlane", 4: "suporte 4", 5: "suporte 5" };
@@ -182,6 +274,7 @@ async function loadData() { if (!heroes) { const j = await (await fetch("/api/he
 function renderEnemies(live) {
   const box = document.getElementById("enemies"); box.innerHTML = "";
   if (!live) { document.getElementById("picker").classList.remove("open"); closeItemMenu(); return; }
+  box.append(fdHeading("Ameaças", "Inimigos"));
   for (const e of st.enemies || []) {
     const row = document.createElement("div"); row.className = "erow";
     // hero icon with its guessed position; click to step through positions 1-5
@@ -324,7 +417,7 @@ window.openGuide = async (force) => {
   el.classList.toggle("open", open);
   if (!open) return;
   if (inShell && !interact) { window.overlayShell.setInteract(true); window.setInteract(true); }
-  guideData = await (await fetch("/api/guide")).json(); drawGuide();
+  guideData = isDemo ? demoGuide : await (await fetch("/api/guide")).json(); drawGuide();
 };
 document.getElementById("gclose").onclick = () => document.getElementById("guide").classList.remove("open");
 
@@ -453,6 +546,8 @@ function render() {
   const strip = document.getElementById("strip"); strip.innerHTML = "";
   renderEnemies(live);
   if (!live) return;
+  strip.append(fdHeading("FORMULADOTA", "HUD"));
+  if ((st.cooldowns || []).length || st.buyback != null) strip.append(fdLabel("Meu herói"));
   for (const c of (st.cooldowns || []).slice(0, 4)) strip.append(chip((c.ult ? "ult " : "") + (c.seconds ? "" : "ready"), c.label, c.seconds ? fmt(c.seconds) : "pronto", skillIcon(c.name)));
   if (st.buyback != null) strip.append(chip(st.buyback <= 0 ? "ready" : "soon", "Buyback", st.buyback <= 0 ? "pronto" : st.buyback + " faltando"));
   const feed = document.getElementById("feed"); feed.innerHTML = "";
@@ -460,6 +555,7 @@ function render() {
     const d = document.createElement("div"), b = document.createElement("b"); d.className = "fline " + u.kind + (u.said ? " now" : "");
     b.textContent = fmt(u.t); d.append(b, u.short); d.title = u.short; feed.append(d);
   }
+  if ((st.timers || []).length) strip.append(fdLabel("Objetivos"));
   for (const g of st.timers || []) strip.append(chip(g.left <= 30 ? "soon" : "", g.label, fmt(g.left)));
   if (st.build && st.build.items.length) {     // usual build for this hero and role; the next item shows the gold still needed
     const row = document.createElement("div"); row.id = "build"; row.title = `Build usual em ${st.build.games} partidas de alto nível`;
@@ -488,6 +584,77 @@ function connect() {
   es.onmessage = (m) => { const j = JSON.parse(m.data); if (j.type === "status") { st = j.data; render(); } else if (j.type === "alert") toast(j.data.text, j.data.kind, j.data.short); };
   es.onerror = () => { st.connected = false; render(); };
 }
-load(); connect();
+
+function fdHeading(label, sub) {
+  const el = document.createElement("div"), img = document.createElement("img"), title = document.createElement("span"), tag = document.createElement("small");
+  el.className = "fd-heading"; img.src = "/web/formuladota-mark.png"; img.alt = ""; title.textContent = label; tag.textContent = sub;
+  el.append(img, title, tag); return el;
+}
+function fdLabel(label) {
+  const el = document.createElement("div"); el.className = "fd-label"; el.textContent = label; return el;
+}
+function startDemo() {
+  document.body.classList.add("fd-demo");
+  const byId = (id) => document.getElementById(id);
+  let screen = "game", playing = false, clock = 762;
+  heroes = Object.fromEntries(Object.entries({ tinker:"Tinker",axe:"Axe",puck:"Puck",juggernaut:"Juggernaut",lina:"Lina",crystal_maiden:"Crystal Maiden",lion:"Lion",earthshaker:"Earthshaker",phantom_assassin:"Phantom Assassin",jakiro:"Jakiro",rubick:"Rubick",centaur:"Centaur" }).map(([k,name]) => [k,{name}]));
+  itemsData = { black_king_bar:{name:"BKB",cd:90}, blink:{name:"Blink",cd:15} };
+  const sk = (id,name,icon,cd,left,kind="ult") => ({id,name,icon,cd,left,total:cd,kind});
+  st = { clock, role:2, connected:true, state:"IN_PROGRESS", cooldowns:[], enemies:[
+    {hero:"axe",name:"Axe",role:3,skills:[sk("axe","Culling Blade","axe_culling_blade",75,28),sk("bkb","BKB","item_black_king_bar",90,0,"item")]},
+    {hero:"puck",name:"Puck",role:2,skills:[sk("puck","Dream Coil","puck_dream_coil",75,12)]},
+    {hero:"juggernaut",name:"Juggernaut",role:1,skills:[sk("jug","Omnislash","juggernaut_omni_slash",120,70)]},
+    {hero:"lion",name:"Lion",role:4,skills:[sk("lion","Finger of Death","lion_finger_of_death",100,0)]}
+  ], settings:{ voice:false, scan:false, feed:true, scale:1, opacity:1 },
+  draft:{ active:false,phase:"HERO_SELECTION",elapsed:20,enemies:["axe","puck"],allies:["jakiro"],bans:["lina"],want:"tinker",suggest:{
+    bans:[{hero:"lina",name:"Lina",reason:"Exemplo de opção a remover da partida"}],
+    picks:[{hero:"tinker",name:"Tinker",reason:"Exemplo de pick para a rota do meio"},{hero:"earthshaker",name:"Earthshaker",reason:"Exemplo de controle em área"}]} } };
+  demoGuide = [{kind:"playing",hero:"tinker",name:"Tinker",role:2,lines:["Rota: olhe o relógio antes de sair da linha.", "Próxima janela: rune aos 14:00."]}];
+  const paint = () => {
+    const elapsed = clock - 762;
+    st.clock = clock;
+    st.state = screen === "game" ? "IN_PROGRESS" : "HERO_SELECTION";
+    st.draft.active = screen === "draft";
+    st.cooldowns = [{ name:"tinker_rearm",label:"Rearmar",ult:true,seconds:Math.max(0,12-elapsed) }, {name:"item_blink",label:"Adaga de Translocação",seconds:0}];
+    st.timers = [{id:"rosh_max",label:"Roshan · janela",left:Math.max(0,92-elapsed)},{id:"tormentor",label:"Tormentor",left:Math.max(0,438-elapsed)}];
+    st.upcoming = [{kind:"own",t:840,short:"Runa de poder"},{kind:"ally",t:900,short:"Prepare a próxima janela de farm"}].filter(u => u.t >= clock);
+    byId("demo-clock").textContent = screen === "game" ? fmt(clock) : "ALL PICK";
+    byId("demo-stage").textContent = screen === "game" ? "Partida simulada" : "Draft simulado";
+    byId("demo-game").setAttribute("aria-pressed",screen === "game");
+    byId("demo-draft").setAttribute("aria-pressed",screen === "draft");
+    render();
+  };
+  demoPost = (url, body) => {
+    if (url === "/api/settings") Object.assign(st.settings, body);
+    if (url === "/api/role") st.role = body.role;
+    if (url === "/api/enemy_role") { const e = st.enemies.find(x => x.hero === body.hero); if (e) e.role = body.role; }
+    if (url === "/api/draft") {
+      const d = st.draft;
+      if (body.reset) { d.enemies=[];d.allies=[];d.bans=[];d.want=""; }
+      else if (body.list === "want") d.want = body.hero;
+      else { const k = {enemy:"enemies",ally:"allies",ban:"bans"}[body.list]; if (k) d[k] = d[k].includes(body.hero) ? d[k].filter(x => x !== body.hero) : [...d[k],body.hero]; }
+    }
+    if (url === "/api/cast") { const skill = st.enemies.flatMap(e=>e.skills).find(k=>k.id===body.id); if (skill) skill.left = skill.left ? 0 : skill.total; else show("Na partida, este botão marca o temporizador."); }
+    if (url === "/api/enemy_item") {
+      const e=st.enemies.find(x=>x.hero===body.hero), it=itemsData[body.item];
+      if(e && it) { const id=e.hero+"_"+body.item; e.skills=e.skills.some(s=>s.id===id) ? e.skills.filter(s=>s.id!==id) : [...e.skills,sk(id,it.name,"item_"+body.item,it.cd,0,"item")]; }
+    }
+    if (url === "/api/enemies" && Array.isArray(body.heroes)) st.enemies=body.heroes.map((h,i)=>st.enemies.find(e=>e.hero===h)||{hero:h,name:heroes[h]?.name||h,role:Math.min(i+1,5),skills:[]});
+    paint();
+    return Promise.resolve();
+  };
+  const setPanel = (value) => { document.body.classList.toggle("fd-settings",value); byId("demo-settings").setAttribute("aria-pressed",value); };
+  byId("demo-settings").onclick = () => setPanel(!document.body.classList.contains("fd-settings"));
+  byId("lock").onclick = () => setPanel(false);
+  byId("rebind").hidden = true;
+  byId("demo-game").onclick = () => { screen="game"; byId("guide").classList.remove("open"); closeItemMenu(); paint(); show("Runa de poder em 14:00 · veja o relógio."); };
+  byId("demo-draft").onclick = () => { screen="draft"; byId("guide").classList.remove("open"); closeItemMenu(); paint(); };
+  byId("demo-play").onclick = () => { playing=!playing; byId("demo-play").setAttribute("aria-pressed",playing); byId("demo-play").textContent=playing?"Pausar relógio":"Rodar relógio"; };
+  paint(); show("Runa de poder em 14:00 · veja o relógio.");
+  setInterval(() => { if (playing && screen === "game") { clock++; for (const e of st.enemies) for (const k of e.skills) if (k.left>0) k.left--; paint(); } },1000);
+}
+
+if (isDemo) startDemo(); else { byDemoHidden(); load(); connect(); }
+function byDemoHidden() { document.getElementById("demo-ui").remove(); }
 </script>
 </html>
