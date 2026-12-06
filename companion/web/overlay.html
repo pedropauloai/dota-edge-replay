@@ -1,14 +1,14 @@
 <!doctype html>
 <html lang="en">
 <meta charset="utf-8">
-<title>DOTA EDGE Overlay</title>
+<title>FORMULADOTA Overlay</title>
 <style>
   /* Transparent heads-up display: nothing but text over the game. Shown only while a match is live. */
   html, body { margin: 0; height: 100%; background: transparent; overflow: hidden; }
   /* Dota's own font (Radiance) is used if it is installed; otherwise the bundled open look-alike */
-  @font-face { font-family: "Edge Sans"; font-weight: 400 500; src: local("Radiance"), url(/web/fonts/alegreya-sans-500.woff2) format("woff2"); }
-  @font-face { font-family: "Edge Sans"; font-weight: 600 800; src: local("Radiance Bold"), local("Radiance-Bold"), url(/web/fonts/alegreya-sans-700.woff2) format("woff2"); }
-  body { font: 600 15px/1.3 "Edge Sans", "Segoe UI", system-ui, -apple-system, Roboto, sans-serif; color: #f3efe8; -webkit-font-smoothing: antialiased; user-select: none; }
+  @font-face { font-family: "Formula Sans"; font-weight: 400 500; src: local("Radiance"), url(/web/fonts/alegreya-sans-500.woff2) format("woff2"); }
+  @font-face { font-family: "Formula Sans"; font-weight: 600 800; src: local("Radiance Bold"), local("Radiance-Bold"), url(/web/fonts/alegreya-sans-700.woff2) format("woff2"); }
+  body { font: 600 15px/1.3 "Formula Sans", "Segoe UI", system-ui, -apple-system, Roboto, sans-serif; color: #f3efe8; -webkit-font-smoothing: antialiased; user-select: none; }
   body.preview { background: #1b2a22 linear-gradient(135deg, #1d3324, #2a1c1a); }
   #hud { position: fixed; inset: 0; opacity: 0; transition: opacity .4s; pointer-events: none; }
   #hud.live { opacity: var(--op, 1); }
@@ -19,48 +19,48 @@
     font-weight: 500; font-size: 13px; background: rgba(10,12,15,.95); border: 1px solid #2f3843; border-radius: 14px; box-shadow: 0 20px 60px rgba(0,0,0,.6); }
   #guide.open { display: block; }
   #guide h2 { margin: 0 0 10px; font-size: 14px; display: flex; justify-content: space-between; align-items: center; } #guide h2 small { font-weight: 500; color: #8b939d; font-size: 11px; }
-  #gclose { padding: 4px 12px; font: inherit; color: #03121b; background: #45c8ff; border: 0; border-radius: 7px; cursor: pointer; }
+  #gclose { padding: 4px 12px; font: inherit; color: #0B0C0F; background: #E8B33C; border: 0; border-radius: 7px; cursor: pointer; }
   #gtabs { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 10px; }
-  #gtabs button { display: flex; align-items: center; gap: 6px; padding: 3px 9px 3px 4px; font: 600 12px "Edge Sans", "Segoe UI", system-ui, sans-serif; color: #cfd3d8; background: #181d24; border: 1px solid #2f3843; border-radius: 8px; cursor: pointer; }
-  #gtabs button.on { border-color: #45c8ff; color: #f3efe8; } #gtabs img { width: 22px; height: 22px; }
-  #gtabs .against { box-shadow: inset 3px 0 #ff5a47; } #gtabs .with { box-shadow: inset 3px 0 #35d07f; } #gtabs .playing { box-shadow: inset 3px 0 #45c8ff; }
-  #glines { margin: 0; padding-left: 18px; line-height: 1.5; } #glines li { margin: 5px 0; } #glines li b { color: #45c8ff; font-weight: 700; }
+  #gtabs button { display: flex; align-items: center; gap: 6px; padding: 3px 9px 3px 4px; font: 600 12px "Formula Sans", "Segoe UI", system-ui, sans-serif; color: #cfd3d8; background: #181d24; border: 1px solid #2f3843; border-radius: 8px; cursor: pointer; }
+  #gtabs button.on { border-color: #E8B33C; color: #f3efe8; } #gtabs img { width: 22px; height: 22px; }
+  #gtabs .against { box-shadow: inset 3px 0 #ff5a47; } #gtabs .with { box-shadow: inset 3px 0 #00C466; } #gtabs .playing { box-shadow: inset 3px 0 #E8B33C; }
+  #glines { margin: 0; padding-left: 18px; line-height: 1.5; } #glines li { margin: 5px 0; } #glines li b { color: #E8B33C; font-weight: 700; }
   /* draft panel: shown during hero selection, always clickable (you are not in a fight yet) */
   #draft { position: absolute; right: 14px; top: 6%; width: 500px; max-height: 90%; overflow: auto; padding: 12px; display: none; font-weight: 500; font-size: 12px;
     background: rgba(10,12,15,.93); border: 1px solid #2f3843; border-radius: 14px; box-shadow: 0 20px 60px rgba(0,0,0,.6); }
   #hud.draft #draft { display: block; }
-  #dstep { margin: 0 0 8px; padding: 7px 10px; border-left: 3px solid #45c8ff; background: rgba(69,200,255,.1); border-radius: 0 6px 6px 0; font-size: 14px; font-weight: 600; } #dstep:empty { display: none; }
+  #dstep { margin: 0 0 8px; padding: 7px 10px; border-left: 3px solid #E8B33C; background: rgba(232,179,60,.1); border-radius: 0 6px 6px 0; font-size: 14px; font-weight: 600; } #dstep:empty { display: none; }
   #dstep small { display: block; font-weight: 500; font-size: 11.5px; color: #aab4c0; }
   #draft h2 { margin: 0 0 8px; font-size: 14px; display: flex; justify-content: space-between; align-items: center; }
   #draft h2 small { font-weight: 500; color: #8b939d; font-size: 11px; }
   #dtabs { display: flex; gap: 4px; margin-bottom: 6px; }
-  #dtabs button, #dreset, #dguide { flex: 1; padding: 4px 0; font: 600 12px "Edge Sans", "Segoe UI", system-ui, sans-serif; color: #cfd3d8; background: #181d24; border: 1px solid #2f3843; border-radius: 7px; cursor: pointer; }
-  #dtabs button.on { color: #03121b; background: #45c8ff; border-color: #45c8ff; } #dreset { flex: 0 0 54px; }
+  #dtabs button, #dreset, #dguide { flex: 1; padding: 4px 0; font: 600 12px "Formula Sans", "Segoe UI", system-ui, sans-serif; color: #cfd3d8; background: #181d24; border: 1px solid #2f3843; border-radius: 7px; cursor: pointer; }
+  #dtabs button.on { color: #0B0C0F; background: #E8B33C; border-color: #E8B33C; } #dreset { flex: 0 0 54px; }
   #dgrid { display: grid; grid-template-columns: repeat(16, 1fr); gap: 1px; }
   #dgrid button { aspect-ratio: 1; padding: 1px; background: none; border: 2px solid transparent; border-radius: 6px; cursor: pointer; overflow: hidden; color: #cfd3d8; font: 600 7px/1 system-ui; }
   #dgrid img { width: 100%; height: 100%; object-fit: contain; display: block; }
-  #dgrid button.enemy { border-color: #ff5a47; background: rgba(255,90,71,.25); } #dgrid button.ally { border-color: #35d07f; background: rgba(62,196,109,.22); }
-  #dgrid button.ban { opacity: .28; filter: grayscale(1); border-color: #555; } #dgrid button.want { border-color: #45c8ff; background: rgba(69,200,255,.3); }
+  #dgrid button.enemy { border-color: #ff5a47; background: rgba(255,90,71,.25); } #dgrid button.ally { border-color: #00C466; background: rgba(62,196,109,.22); }
+  #dgrid button.ban { opacity: .28; filter: grayscale(1); border-color: #555; } #dgrid button.want { border-color: #E8B33C; background: rgba(232,179,60,.3); }
   .dcols { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 8px; }
   .dcols h3 { margin: 0 0 4px; font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: #8b939d; }
   .sug { display: grid; grid-template-columns: 26px 1fr; gap: 6px; align-items: center; width: 100%; padding: 2px 4px; margin-bottom: 2px; text-align: left; color: #f3efe8; background: none; border: 1px solid transparent; border-radius: 6px; cursor: pointer; font: inherit; }
-  .sug:hover { border-color: #45c8ff; } .sug img { width: 26px; height: 26px; } .sug b { display: block; font-size: 12px; } .sug span { color: #8b939d; font-size: 10.5px; line-height: 1.2; display: block; }
+  .sug:hover { border-color: #E8B33C; } .sug img { width: 26px; height: 26px; } .sug b { display: block; font-size: 12px; } .sug span { color: #8b939d; font-size: 10.5px; line-height: 1.2; display: block; }
   body:not(.interact):not(.unlock) .clickable.always { pointer-events: auto !important; cursor: auto; }
   body.interact #hud.live { opacity: 1; }
   /* Locked (default): nothing on the overlay takes a click. Interact mode (hotkey) or the "always clickable" setting enables the buttons. */
   body:not(.interact):not(.unlock) .clickable:not(.always) { pointer-events: none !important; cursor: default; }
-  body.interact #enemies, body.interact #strip { outline: 1px dashed rgba(69,200,255,.6); outline-offset: 6px; border-radius: 8px; }
+  body.interact #enemies, body.interact #strip { outline: 1px dashed rgba(232,179,60,.6); outline-offset: 6px; border-radius: 8px; }
   #panel { position: absolute; left: 50%; bottom: 8%; transform: translateX(-50%); width: 470px; max-height: 86%; overflow: auto; padding: 14px 16px; display: none; font-weight: 500; font-size: 13px;
-    background: rgba(10,12,15,.95); border: 1px solid #45c8ff; border-radius: 14px; box-shadow: 0 20px 60px rgba(0,0,0,.6); }
+    background: rgba(10,12,15,.95); border: 1px solid #E8B33C; border-radius: 14px; box-shadow: 0 20px 60px rgba(0,0,0,.6); }
   body.interact #panel { display: block; }
   #panel h2 { margin: 0 0 10px; font-size: 14px; display: flex; justify-content: space-between; align-items: center; }
-  #panel h2 button { padding: 4px 12px; font: inherit; color: #03121b; background: #45c8ff; border: 0; border-radius: 7px; cursor: pointer; }
+  #panel h2 button { padding: 4px 12px; font: inherit; color: #0B0C0F; background: #E8B33C; border: 0; border-radius: 7px; cursor: pointer; }
   #panel label { display: grid; grid-template-columns: 90px 1fr 44px; gap: 8px; align-items: center; margin: 6px 0; }
-  #panel label.check { grid-template-columns: 18px 1fr; } #panel input[type=range] { width: 100%; accent-color: #45c8ff; } #panel input[type=checkbox] { accent-color: #45c8ff; }
+  #panel label.check { grid-template-columns: 18px 1fr; } #panel input[type=range] { width: 100%; accent-color: #E8B33C; } #panel input[type=checkbox] { accent-color: #E8B33C; }
   #cats { display: none; grid-template-columns: 1fr 1fr; gap: 2px 12px; margin: 4px 0 8px; font-size: 12px; } #cats.on { display: grid; }
   #cats label { display: flex; gap: 6px; align-items: baseline; margin: 0; grid-template-columns: none; }
   #panel table { width: 100%; margin-top: 10px; border-top: 1px solid #2f3843; padding-top: 8px; border-spacing: 0 2px; font-size: 12px; color: #cfd3d8; }
-  #panel td:first-child { white-space: nowrap; padding-right: 12px; color: #45c8ff; font-weight: 700; }
+  #panel td:first-child { white-space: nowrap; padding-right: 12px; color: #E8B33C; font-weight: 700; }
   /* tips: one small line of text in the lower right, above the shop button, that fades by itself */
   #toast {
     position: absolute; right: 14px; bottom: 27%; max-width: 300px; padding: 0 9px; border: solid transparent; border-width: 3px 0; text-align: right;
@@ -71,22 +71,22 @@
   #toast.on { opacity: .92; transition: opacity .25s; }
   #strip { position: absolute; top: 9%; right: 14px; display: grid; gap: 4px; justify-items: end; }
   .chip { display: flex; gap: 8px; align-items: baseline; padding: 3px 10px; font-size: 13px; background: rgba(10,12,15,.62); border-radius: 8px; text-shadow: 0 1px 2px #000; }
-  .chip b { font-variant-numeric: tabular-nums; color: #45c8ff; min-width: 34px; text-align: right; }
-  .chip.ult { border-left: 3px solid #45c8ff; } .chip.ready b { color: #35d07f; }
-  .chip.soon { background: rgba(69,200,255,.22); }
+  .chip b { font-variant-numeric: tabular-nums; color: #E8B33C; min-width: 34px; text-align: right; }
+  .chip.ult { border-left: 3px solid #E8B33C; } .chip.ready b { color: #00C466; }
+  .chip.soon { background: rgba(232,179,60,.22); }
   .sep { height: 4px; }
   /* guide feed: the next hero notes, one line each, soonest first; lower right, just above the tip line */
   #feed { position: absolute; right: 14px; bottom: calc(27% + 56px); display: grid; gap: 3px; justify-items: end; max-width: 34%; }
   #hud.draft #feed { display: none; }
   .fline { display: flex; gap: 8px; align-items: baseline; padding: 2px 9px; font-size: 12.5px; font-weight: 600; background: rgba(10,12,15,.6); border-radius: 7px; text-shadow: 0 1px 2px #000;
     white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; border-right: 3px solid #ff5a47; }
-  .fline.own { border-right-color: #45c8ff; } .fline.ally { border-right-color: #35d07f; }
-  .fline b { font-variant-numeric: tabular-nums; color: #45c8ff; min-width: 30px; } .fline.now { background: rgba(69,200,255,.22); }
+  .fline.own { border-right-color: #E8B33C; } .fline.ally { border-right-color: #00C466; }
+  .fline b { font-variant-numeric: tabular-nums; color: #E8B33C; min-width: 30px; } .fline.now { background: rgba(232,179,60,.22); }
   #build { display: flex; gap: 3px; margin: 4px 0; padding: 4px; background: rgba(10,12,15,.55); border-radius: 8px; }
   .bitem { position: relative; width: 34px; text-align: center; font: 600 10px/1.2 "Segoe UI", system-ui, sans-serif; color: #cfd3d8; text-shadow: 0 1px 2px #000; }
   .bitem img { width: 34px; height: 25px; border-radius: 4px; display: block; object-fit: cover; }
-  .bitem.done { opacity: .45; } .bitem.done span { color: #35d07f; }
-  .bitem.next img { outline: 2px solid #45c8ff; } .bitem.next span { color: #45c8ff; font-weight: 800; }
+  .bitem.done { opacity: .45; } .bitem.done span { color: #00C466; }
+  .bitem.next img { outline: 2px solid #E8B33C; } .bitem.next span { color: #E8B33C; font-weight: 800; }
   .chip img { width: 20px; height: 20px; border-radius: 4px; object-fit: cover; align-self: center; }
   /* enemy big skills: the only clickable part of the overlay */
   .clickable { pointer-events: auto; }
@@ -94,36 +94,36 @@
   .erow { display: flex; gap: 4px; align-items: center; }
   .who { position: relative; width: 28px; height: 28px; padding: 0; border: 0; background: none; cursor: pointer; }
   .who img { width: 26px; height: 26px; border-radius: 50%; background: rgba(10,12,15,.6); display: block; }
-  .who b { position: absolute; right: -3px; bottom: -3px; min-width: 13px; height: 13px; border-radius: 7px; background: #45c8ff; color: #03121b; font: 800 9px/13px "Segoe UI", system-ui, sans-serif; text-align: center; }
+  .who b { position: absolute; right: -3px; bottom: -3px; min-width: 13px; height: 13px; border-radius: 7px; background: #E8B33C; color: #0B0C0F; font: 800 9px/13px "Segoe UI", system-ui, sans-serif; text-align: center; }
   #myrole { display: flex; gap: 4px; align-items: center; font: 600 11px "Segoe UI", system-ui, sans-serif; color: rgba(243,239,232,.75); text-shadow: 0 1px 2px #000; }
   #myrole button { width: 22px; height: 20px; padding: 0; font: 700 11px "Segoe UI", system-ui, sans-serif; color: #f3efe8; background: rgba(10,12,15,.7); border: 1px solid rgba(255,255,255,.25); border-radius: 5px; cursor: pointer; }
-  #myrole button.on { background: #45c8ff; border-color: #45c8ff; color: #03121b; }
+  #myrole button.on { background: #E8B33C; border-color: #E8B33C; color: #0B0C0F; }
   .skill { position: relative; width: 40px; height: 40px; padding: 0; border: 1px solid rgba(255,255,255,.25); border-radius: 7px; overflow: hidden; background: #111; cursor: pointer; opacity: .8; }
-  .skill:hover { opacity: 1; border-color: #45c8ff; }
+  .skill:hover { opacity: 1; border-color: #E8B33C; }
   .skill img { width: 100%; height: 100%; display: block; }
   .skill span { position: absolute; inset: 0; display: grid; place-items: center; font: 700 14px/1 "Segoe UI", system-ui, sans-serif; color: #fff; text-shadow: 0 1px 3px #000; font-variant-numeric: tabular-nums; }
   .skill.run { opacity: 1; border-color: #ff5a47; } .skill.run img { filter: grayscale(1) brightness(.45); }
-  .skill.soon { border-color: #45c8ff; box-shadow: 0 0 10px rgba(69,200,255,.8); }
+  .skill.soon { border-color: #E8B33C; box-shadow: 0 0 10px rgba(232,179,60,.8); }
   .skill .fill { position: absolute; left: 0; right: 0; bottom: 0; background: rgba(255,90,71,.35); }
   .skill.item { width: 34px; height: 26px; border-radius: 5px; } .skill.item span { font-size: 12px; }
-  .skill.bb { width: 30px; height: 26px; border-radius: 5px; background: rgba(10,12,15,.75); color: #45c8ff; font: 800 11px/1 "Segoe UI", system-ui, sans-serif; }
+  .skill.bb { width: 30px; height: 26px; border-radius: 5px; background: rgba(10,12,15,.75); color: #E8B33C; font: 800 11px/1 "Segoe UI", system-ui, sans-serif; }
   .skill.bb.run { color: #fff; } .skill.bb span { font-size: 12px; }
   .add { width: 22px; height: 26px; padding: 0; border: 1px dashed rgba(255,255,255,.3); border-radius: 5px; background: rgba(10,12,15,.5); color: #cfd3d8; cursor: pointer; opacity: .6; font: 700 14px/1 system-ui; }
-  .add:hover { opacity: 1; border-color: #45c8ff; }
+  .add:hover { opacity: 1; border-color: #E8B33C; }
   #tools { display: flex; gap: 5px; }
   #datainfo { font: 500 11px "Segoe UI", system-ui, sans-serif; color: rgba(243,239,232,.6); text-shadow: 0 1px 2px #000; }
-  #tools button, #pickbtn { padding: 3px 9px; font: 600 12px "Edge Sans", "Segoe UI", system-ui, sans-serif; color: #f3efe8; background: rgba(10,12,15,.7); border: 1px solid rgba(255,255,255,.25); border-radius: 7px; cursor: pointer; }
-  #tools button:hover { border-color: #45c8ff; } #tools button.run { border-color: #ff5a47; }
+  #tools button, #pickbtn { padding: 3px 9px; font: 600 12px "Formula Sans", "Segoe UI", system-ui, sans-serif; color: #f3efe8; background: rgba(10,12,15,.7); border: 1px solid rgba(255,255,255,.25); border-radius: 7px; cursor: pointer; }
+  #tools button:hover { border-color: #E8B33C; } #tools button.run { border-color: #ff5a47; }
   #itemmenu { position: absolute; left: 230px; top: 30%; width: 232px; padding: 8px; display: none; background: rgba(10,12,15,.94); border: 1px solid #2f3843; border-radius: 10px; }
   #itemmenu.open { display: block; } #itemmenu b { display: block; font-size: 12px; margin-bottom: 6px; }
   #itemmenu div { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; }
   #itemmenu button { padding: 0; height: 30px; border: 2px solid transparent; border-radius: 5px; background: #111; overflow: hidden; cursor: pointer; color: #cfd3d8; font: 600 8px/1 system-ui; }
-  #itemmenu button.on { border-color: #45c8ff; } #itemmenu img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  #itemmenu button.on { border-color: #E8B33C; } #itemmenu img { width: 100%; height: 100%; object-fit: cover; display: block; }
   #picker { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(760px, 92vw); max-height: 80vh; overflow: auto; padding: 14px; display: none;
     background: rgba(10,12,15,.94); border: 1px solid #2f3843; border-radius: 14px; box-shadow: 0 20px 60px rgba(0,0,0,.6); }
   #picker.open { display: block; }
   #picker h2 { margin: 0 0 10px; font-size: 14px; display: flex; justify-content: space-between; align-items: center; }
-  #picker h2 button { padding: 4px 14px; font: inherit; color: #03121b; background: #45c8ff; border: 0; border-radius: 7px; cursor: pointer; }
+  #picker h2 button { padding: 4px 14px; font: inherit; color: #0B0C0F; background: #E8B33C; border: 0; border-radius: 7px; cursor: pointer; }
   #grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(44px, 1fr)); gap: 5px; }
   #grid button { aspect-ratio: 1; overflow: hidden; color: #cfd3d8; font: 600 9px/1.1 "Segoe UI", system-ui, sans-serif; padding: 2px; background: none; border: 2px solid transparent; border-radius: 8px; cursor: pointer; opacity: .75; }
   #grid button:hover { opacity: 1; } #grid button.on { border-color: #ff5a47; opacity: 1; background: rgba(255,90,71,.2); }
@@ -131,36 +131,36 @@
 </style>
 <div id="hud"><div id="toast"></div><div id="strip"></div><div id="feed"></div><div id="enemies"></div>
   <div id="panel" class="clickable">
-    <h2><span>Overlay settings</span><button id="lock">Done</button></h2>
-    <label style="grid-template-columns:90px 1fr">Guidance <select id="level" style="background:#181d24;color:#f3efe8;border:1px solid #2f3843;border-radius:7px;padding:4px 8px;font:inherit">
-      <option value="full">Fully guided: every reminder, tip and note</option>
-      <option value="some">Some guidance: timers, my status, enemy threats</option>
-      <option value="custom">I choose what I want</option>
-      <option value="notes">Just the notes: silent, coming-up list only</option></select></label>
+    <h2><span>FORMULADOTA Overlay</span><button id="lock">Pronto</button></h2>
+    <label style="grid-template-columns:90px 1fr">Orientação <select id="level" style="background:#181d24;color:#f3efe8;border:1px solid #2f3843;border-radius:7px;padding:4px 8px;font:inherit">
+      <option value="full">Guiado total: todos os lembretes, dicas e notas</option>
+      <option value="some">Alguma orientação: timers, meu status, ameaças inimigas</option>
+      <option value="custom">Eu escolho o que quero</option>
+      <option value="notes">Só as notas: silencioso, só a lista do que vem aí</option></select></label>
     <div id="cats"></div>
-    <label>Size <input type="range" id="scale" min="0.6" max="1.8" step="0.05"><span id="scalev"></span></label>
-    <label>Opacity <input type="range" id="opacity" min="0.25" max="1" step="0.05"><span id="opv"></span></label>
-    <label class="check"><input type="checkbox" id="unlock"><span>Buttons always clickable (off: only while this panel is open)</span></label>
-    <label class="check"><input type="checkbox" id="voice"><span>Spoken reminders</span></label>
-    <label class="check"><input type="checkbox" id="scanon"><span>Detect the heroes from the screen when the game starts (you can still click to correct)</span></label>
-    <label class="check"><input type="checkbox" id="feedon"><span>Coming-up notes, one line each (lower right)</span></label>
+    <label>Tamanho <input type="range" id="scale" min="0.6" max="1.8" step="0.05"><span id="scalev"></span></label>
+    <label>Opacidade <input type="range" id="opacity" min="0.25" max="1" step="0.05"><span id="opv"></span></label>
+    <label class="check"><input type="checkbox" id="unlock"><span>Botões sempre clicáveis (desligado: só com este painel aberto)</span></label>
+    <label class="check"><input type="checkbox" id="voice"><span>Lembretes falados</span></label>
+    <label class="check"><input type="checkbox" id="scanon"><span>Detectar os heróis pela tela quando a partida começar (dá pra corrigir clicando)</span></label>
+    <label class="check"><input type="checkbox" id="feedon"><span>Notas do que vem aí, uma linha cada (canto inferior direito)</span></label>
     <table id="keys"></table>
-    <button id="rebind" style="margin-top:8px;padding:4px 12px;font:inherit;color:#f3efe8;background:#181d24;border:1px solid #2f3843;border-radius:7px;cursor:pointer">Change hotkeys…</button>
+    <button id="rebind" style="margin-top:8px;padding:4px 12px;font:inherit;color:#f3efe8;background:#181d24;border:1px solid #2f3843;border-radius:7px;cursor:pointer">Mudar atalhos…</button>
   </div>
   <div id="draft" class="clickable always">
     <h2><span>Draft <small id="dsub"></small></span><span id="drole"></span></h2>
     <div id="dstep"></div>
-    <div id="dtabs"><button data-m="enemy">Enemy pick</button><button data-m="ally">Ally pick</button><button data-m="ban">Banned</button><button data-m="want">My hero</button><button id="dreset">Clear</button><button id="dguide" style="flex:0 0 58px">Guide</button></div>
+    <div id="dtabs"><button data-m="enemy">Pick inimigo</button><button data-m="ally">Pick aliado</button><button data-m="ban">Banido</button><button data-m="want">Meu herói</button><button id="dreset">Limpar</button><button id="dguide" style="flex:0 0 58px">Guia</button></div>
     <div id="dgrid"></div>
-    <div class="dcols"><div><h3>Suggested bans</h3><div id="sbans"></div></div><div><h3 id="spt">Suggested picks</h3><div id="spicks"></div></div></div>
+    <div class="dcols"><div><h3>Bans sugeridos</h3><div id="sbans"></div></div><div><h3 id="spt">Picks sugeridos</h3><div id="spicks"></div></div></div>
   </div>
   <div id="guide" class="clickable">
-    <h2><span>Hero guides <small id="gsub"></small></span><button id="gclose">Close</button></h2>
+    <h2><span>Guias de herói <small id="gsub"></small></span><button id="gclose">Fechar</button></h2>
     <div id="gtabs"></div>
     <ul id="glines"></ul>
   </div>
   <div id="itemmenu" class="clickable"><b id="itemtitle"></b><div id="itemgrid"></div></div>
-  <div id="picker" class="clickable"><h2><span id="picktitle">Pick the five enemy heroes</span><button id="pickdone">Done</button></h2><div id="grid"></div></div>
+  <div id="picker" class="clickable"><h2><span id="picktitle">Escolha os cinco heróis inimigos</span><button id="pickdone">Pronto</button></h2><div id="grid"></div></div>
 </div>
 <script>
 const q = new URLSearchParams(location.search);
@@ -176,7 +176,7 @@ const heroIcon = (key) => icon(`${CDN}/heroes/icons/${key}.png`);
 const post = (url, body) => fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
 const chip = (cls, text, val, img) => { const d = document.createElement("div"), b = document.createElement("b"); d.className = "chip " + cls; d.textContent = text; if (img) d.prepend(img); b.textContent = val; d.append(b); return d; };
 
-const ROLE = { 1: "carry", 2: "mid", 3: "offlane", 4: "soft support", 5: "hard support" };
+const ROLE = { 1: "carry", 2: "mid", 3: "offlane", 4: "suporte 4", 5: "suporte 5" };
 let heroes = null, itemsData = null, picked = [], menuHero = null, muted = false;
 async function loadData() { if (!heroes) { const j = await (await fetch("/api/heroes")).json(); heroes = j.heroes; itemsData = j.items; } }
 function renderEnemies(live) {
@@ -185,39 +185,39 @@ function renderEnemies(live) {
   for (const e of st.enemies || []) {
     const row = document.createElement("div"); row.className = "erow";
     // hero icon with its guessed position; click to step through positions 1-5
-    const who = document.createElement("button"); who.className = "who clickable"; who.title = `${e.name} is tracked as position ${e.role} (${ROLE[e.role]}). Click to change.`;
+    const who = document.createElement("button"); who.className = "who clickable"; who.title = `${e.name} está marcado como posição ${e.role} (${ROLE[e.role]}). Clique pra mudar.`;
     const badge = document.createElement("b"); badge.textContent = e.role; who.append(heroIcon(e.hero), badge);
     who.onclick = () => post("/api/enemy_role", { hero: e.hero, role: e.role % 5 + 1 });
     row.append(who);
     for (const k of e.skills) {
       const b = document.createElement("button"), run = k.left > 0;
       b.className = "skill clickable " + (k.kind === "item" ? "item" : k.kind === "buyback" ? "bb" : "") + (run ? " run" : "") + (run && k.left <= 15 ? " soon" : "");
-      b.title = `${e.name}: ${k.name} (${k.cd}s). Click when you see it used; click again to cancel.`;
+      b.title = `${e.name}: ${k.name} (${k.cd}s). Clique quando vir usar; clique de novo pra cancelar.`;
       if (k.kind === "buyback") { if (!run) b.textContent = "BB"; } else b.append(skillIcon(k.icon));
       if (run) { const f = document.createElement("i"), s = document.createElement("span"); f.className = "fill"; f.style.height = (100 * k.left / k.total) + "%"; s.textContent = k.left > 99 ? fmt(k.left) : k.left; b.append(f, s); }
       b.onclick = () => post("/api/cast", { id: k.id });
       row.append(b);
     }
-    const add = document.createElement("button"); add.className = "add clickable"; add.textContent = "+"; add.title = `Add an item ${e.name} carries (BKB, Aeon Disk, Refresher…)`;
+    const add = document.createElement("button"); add.className = "add clickable"; add.textContent = "+"; add.title = `Adicionar um item que ${e.name} carrega (BKB, Aeon Disk, Refresher…)`;
     add.onclick = () => openItemMenu(e.hero);
     row.append(add);
     box.append(row);
   }
   const tools = document.createElement("div"); tools.id = "tools";
   const pb = document.createElement("button"); pb.className = "clickable";
-  pb.textContent = (st.enemies || []).length ? "Enemies" : "Set enemy heroes"; pb.onclick = openPicker;
+  pb.textContent = (st.enemies || []).length ? "Inimigos" : "Definir heróis inimigos"; pb.onclick = openPicker;
   const rosh = document.createElement("button"), roshRun = (st.timers || []).some((g) => g.id === "rosh_max"); rosh.className = "clickable" + (roshRun ? " run" : "");
-  rosh.textContent = roshRun ? "Roshan ✕" : "Roshan died"; rosh.title = "Start the Aegis and Roshan respawn timers (Ctrl+Alt+R)";
+  rosh.textContent = roshRun ? "Roshan ✕" : "Roshan morreu"; rosh.title = "Iniciar os timers de Aegis e renascimento do Roshan (Ctrl+Alt+R)";
   rosh.onclick = () => post("/api/cast", { roshan: true, id: "toggle" });
   const torm = document.createElement("button"), tormRun = (st.timers || []).some((g) => g.id === "tormentor"); torm.className = "clickable" + (tormRun ? " run" : "");
-  torm.textContent = tormRun ? "Tormentor ✕" : "Tormentor died"; torm.title = "Start the 10:00 Tormentor respawn timer (Ctrl+Alt+T)";
+  torm.textContent = tormRun ? "Tormentor ✕" : "Tormentor morreu"; torm.title = "Iniciar o timer de renascimento do Tormentor de 10:00 (Ctrl+Alt+T)";
   torm.onclick = () => post("/api/cast", { tormentor: true, id: "toggle" });
-  const gb = document.createElement("button"); gb.className = "clickable"; gb.textContent = "Full guides"; gb.title = "Open the full guide for your hero, each enemy and each ally"; gb.onclick = () => openGuide();
+  const gb = document.createElement("button"); gb.className = "clickable"; gb.textContent = "Guias completos"; gb.title = "Abrir o guia completo do seu herói, de cada inimigo e de cada aliado"; gb.onclick = () => openGuide();
   tools.append(pb, rosh, torm, gb); box.append(tools);
-  const mine = document.createElement("div"); mine.id = "myrole"; mine.append("My role");
+  const mine = document.createElement("div"); mine.id = "myrole"; mine.append("Minha função");
   for (let r = 1; r <= 5; r++) { const b = document.createElement("button"); b.className = "clickable" + (st.role === r ? " on" : ""); b.textContent = r; b.title = ROLE[r]; b.onclick = () => post("/api/role", { role: r }); mine.append(b); }
   box.append(mine);
-  if (st.data && st.data.heroes) { const info = document.createElement("div"); info.id = "datainfo"; info.textContent = `Hero notes: ${st.data.heroes} heroes · ${st.data.matches} replays analysed`; box.append(info); }
+  if (st.data && st.data.heroes) { const info = document.createElement("div"); info.id = "datainfo"; info.textContent = `Notas de herói: ${st.data.heroes} heróis · ${st.data.matches} replays analisados`; box.append(info); }
   if (menuHero) drawItemMenu();
 }
 async function openItemMenu(hero) { await loadData(); menuHero = menuHero === hero ? null : hero; drawItemMenu(); }
@@ -225,7 +225,7 @@ function closeItemMenu() { menuHero = null; document.getElementById("itemmenu").
 function drawItemMenu() {
   const e = (st.enemies || []).find((x) => x.hero === menuHero), menu = document.getElementById("itemmenu");
   if (!e || !itemsData) return closeItemMenu();
-  document.getElementById("itemtitle").textContent = `${e.name}'s items (up to 4)`;
+  document.getElementById("itemtitle").textContent = `Itens de ${e.name} (até 4)`;
   const grid = document.getElementById("itemgrid"); grid.innerHTML = "";
   for (const [key, it] of Object.entries(itemsData)) {
     const b = document.createElement("button"); b.title = `${it.name} (${it.cd}s)`; b.className = (e.items || []).includes(key) ? "on" : "";
@@ -233,7 +233,7 @@ function drawItemMenu() {
     b.onclick = () => post("/api/enemy_item", { hero: menuHero, item: key });
     grid.append(b);
   }
-  const done = document.createElement("button"); done.textContent = "Close"; done.style.cssText = "grid-column: span 5; height: 24px; font-size: 12px; background: #45c8ff; color: #03121b;";
+  const done = document.createElement("button"); done.textContent = "Fechar"; done.style.cssText = "grid-column: span 5; height: 24px; font-size: 12px; background: #E8B33C; color: #0B0C0F;";
   done.onclick = () => { closeItemMenu(); setClickable(false); }; grid.append(done);
   menu.classList.add("open");
 }
@@ -249,17 +249,17 @@ async function openPicker() {
     b.onclick = () => {
       if (picked.includes(key)) picked = picked.filter((x) => x !== key); else if (picked.length < 5) picked.push(key);
       b.className = picked.includes(key) ? "on" : "";
-      document.getElementById("picktitle").textContent = `${autoPick ? "Game started: click" : "Pick"} the five enemy heroes (${picked.length}/5)`;
+      document.getElementById("picktitle").textContent = `${autoPick ? "Partida começou: clique" : "Escolha"} os cinco heróis inimigos (${picked.length}/5)`;
       if (autoPick && picked.length === 5) finishPicker();   // all five entered: save and lock by itself
     };
     grid.append(b);
   }
-  document.getElementById("picktitle").textContent = `${autoPick ? "Game started: click" : "Pick"} the five enemy heroes (${picked.length}/5)`;
-  document.getElementById("pickdone").textContent = autoPick ? "Skip" : "Done";
+  document.getElementById("picktitle").textContent = `${autoPick ? "Partida começou: clique" : "Escolha"} os cinco heróis inimigos (${picked.length}/5)`;
+  document.getElementById("pickdone").textContent = autoPick ? "Pular" : "Pronto";
   document.getElementById("picker").classList.add("open");
 }
 window.openPicker = openPicker;
-window.toggleMute = () => { muted = !muted; saveSetting({ voice: !muted }); if (muted && "speechSynthesis" in window) speechSynthesis.cancel(); show(muted ? "Voice muted" : "Voice on"); };
+window.toggleMute = () => { muted = !muted; saveSetting({ voice: !muted }); if (muted && "speechSynthesis" in window) speechSynthesis.cancel(); show(muted ? "Voz silenciada" : "Voz ligada"); };
 // ---- automatic lineups: read the ten portraits at the top of the screen, so nobody has to click the enemies in ----
 const SCAN_TRIES = 4, SCAN_EVERY = 3500;
 let scan = { match: "", tries: 0, last: 0, busy: false, done: false };
@@ -281,7 +281,7 @@ async function autoDetect(live) {
   if (enemies.length <= (st.enemies || []).length) return;             // never replace what is already known with less
   await loadData();
   post("/api/enemies", { heroes: enemies, allies });
-  if (enemies.length === 5) { scan.done = true; show("Enemies detected: " + enemies.map((k) => (heroes[k] || {}).name || k).join(", ")); }
+  if (enemies.length === 5) { scan.done = true; show("Inimigos detectados: " + enemies.map((k) => (heroes[k] || {}).name || k).join(", ")); }
 }
 
 // Save the enemy picks and close. If the picker opened by itself at game start, the overlay locks again.
@@ -301,17 +301,17 @@ addEventListener("mousemove", (e) => {
 
 // ---- hero guides ----
 let guideData = [], guideIdx = 0;
-const KIND = { playing: "Playing", against: "Against", with: "With" };
+const KIND = { playing: "Jogando de", against: "Contra", with: "Com" };
 function drawGuide() {
   const tabs = document.getElementById("gtabs"), lines = document.getElementById("glines"); tabs.innerHTML = ""; lines.innerHTML = "";
-  if (!guideData.length) { lines.innerHTML = "<li>No heroes yet. Pick your hero, or click in the enemy and ally picks in the draft panel.</li>"; return; }
+  if (!guideData.length) { lines.innerHTML = "<li>Sem heróis ainda. Escolha seu herói, ou clique nos picks inimigos e aliados no painel de draft.</li>"; return; }
   guideIdx = Math.min(guideIdx, guideData.length - 1);
   guideData.forEach((g, i) => {
     const b = document.createElement("button"); b.className = g.kind + (i === guideIdx ? " on" : ""); b.append(heroIcon(g.hero), `${KIND[g.kind]} ${g.name}`);
     b.onclick = () => { guideIdx = i; drawGuide(); }; tabs.append(b);
   });
   const g = guideData[guideIdx];
-  document.getElementById("gsub").textContent = `${KIND[g.kind].toLowerCase()} ${g.name} as ${ROLE[g.role]}`;
+  document.getElementById("gsub").textContent = `${KIND[g.kind].toLowerCase()} ${g.name} como ${ROLE[g.role]}`;
   for (const text of g.lines || []) {
     const li = document.createElement("li"), cut = text.indexOf(": ");
     if (cut > 0 && cut < 28) { const b = document.createElement("b"); b.textContent = text.slice(0, cut + 1); li.append(b, text.slice(cut + 1)); } else li.textContent = text;
@@ -358,24 +358,24 @@ async function renderDraft() {
   const step = draftStep(d), nEnemy = (d.enemies || []).length;
   if (step !== stepSeen) { stepSeen = step; if (step === "ban") draftMode = "ban"; else if (step) draftMode = "enemy"; }   // switch tab once per step
   const head = document.getElementById("dstep"); head.innerHTML = "";
-  const [title, sub] = { ban: ["Step 1 of 3 · Bans", "Click the heroes that get banned. Suggestions are below."],
-    pick: [`Step 2 of 3 · Enemy picks (${nEnemy}/5)`, "Click each enemy hero as it shows up. Use the Ally pick tab for your team."],
-    last: [nEnemy < 5 ? `Step 3 of 3 · Enemy picks (${nEnemy}/5)` : "Step 3 of 3 · All five enemies are in", canScan() ? "Heroes are read from the screen by themselves. Click a hero to correct it. The overlay locks when the game starts." : "The overlay locks by itself when the game starts."] }[step] || [];
+  const [title, sub] = { ban: ["Passo 1 de 3 · Bans", "Clique nos heróis banidos. Sugestões abaixo."],
+    pick: [`Passo 2 de 3 · Picks inimigos (${nEnemy}/5)`, "Clique em cada herói inimigo quando aparecer. Use a aba Pick aliado pro seu time."],
+    last: [nEnemy < 5 ? `Passo 3 de 3 · Picks inimigos (${nEnemy}/5)` : "Passo 3 de 3 · Os cinco inimigos estão aí", canScan() ? "Os heróis são lidos da tela sozinhos. Clique num herói pra corrigir. O overlay trava quando a partida começa." : "O overlay trava sozinho quando a partida começa."] }[step] || [];
   if (title) { const sm = document.createElement("small"); sm.textContent = sub; head.append(title, sm); }
   for (const t of document.querySelectorAll("#dtabs button[data-m]")) t.className = t.dataset.m === draftMode ? "on" : "";
   const cls = {}; for (const h of d.enemies || []) cls[h] = "enemy"; for (const h of d.allies || []) cls[h] = "ally"; for (const h of d.bans || []) cls[h] = "ban"; if (d.want) cls[d.want] = "want";
   for (const b of grid.children) b.className = cls[b.dataset.hero] || "";
-  document.getElementById("dsub").textContent = `ranked All Pick · ${(d.matches || 0).toLocaleString("en")} top-bracket matches`;
+  document.getElementById("dsub").textContent = `All Pick ranqueado · ${(d.matches || 0).toLocaleString("pt-BR")} partidas de alto nível`;
   const role = document.getElementById("drole"); role.innerHTML = ""; role.id = "drole"; role.className = "";
-  const wrap = document.createElement("div"); wrap.id = "myrole"; wrap.append("My role");
+  const wrap = document.createElement("div"); wrap.id = "myrole"; wrap.append("Minha função");
   for (let r = 1; r <= 5; r++) { const b = document.createElement("button"); b.className = st.role === r ? "on" : ""; b.textContent = r; b.title = ROLE[r]; b.onclick = () => post("/api/role", { role: r }); wrap.append(b); }
   role.append(wrap);
-  document.getElementById("spt").textContent = `Suggested picks · ${ROLE[st.role]}`;
+  document.getElementById("spt").textContent = `Picks sugeridos · ${ROLE[st.role]}`;
   for (const [id, list, mode] of [["sbans", d.suggest.bans, "ban"], ["spicks", d.suggest.picks, "want"]]) {
     const box = document.getElementById(id); box.innerHTML = "";
     for (const x of list.slice(0, 5)) {
       const b = document.createElement("button"), t = document.createElement("div"), n = document.createElement("b"), r = document.createElement("span");
-      b.className = "sug"; b.title = mode === "ban" ? "Click to mark as banned" : "Click to mark as your hero"; n.textContent = x.name; r.textContent = x.reason; t.append(n, r); b.append(heroIcon(x.hero), t);
+      b.className = "sug"; b.title = mode === "ban" ? "Clique pra marcar como banido" : "Clique pra marcar como seu herói"; n.textContent = x.name; r.textContent = x.reason; t.append(n, r); b.append(heroIcon(x.hero), t);
       b.onclick = () => post("/api/draft", { list: mode, hero: x.hero });
       box.append(b);
     }
@@ -385,9 +385,9 @@ async function renderDraft() {
 // ---- settings: size, opacity, click lock, interact mode ----
 const inShell = !!window.overlayShell;
 let interact = !inShell;            // in a plain browser everything is clickable; in the desktop overlay it starts locked
-const KEY_LABELS = [["settings", "Open or close this panel (makes the overlay clickable)"], ["ult", "Enemy 1–5 used their ultimate", " + 1 … 5"],
-  ["buyback", "Enemy 1–5 bought back", " + 1 … 5"], ["roshan", "Roshan died"], ["tormentor", "Tormentor died"], ["enemies", "Pick the enemy heroes"],
-  ["draft", "Show or hide the draft panel"], ["guide", "Show or hide the coming-up notes"], ["mute", "Mute or unmute the voice"], ["toggle", "Hide or show the overlay"]];
+const KEY_LABELS = [["settings", "Abrir ou fechar este painel (deixa o overlay clicável)"], ["ult", "Inimigo 1–5 usou a ultimate", " + 1 … 5"],
+  ["buyback", "Inimigo 1–5 deu buyback", " + 1 … 5"], ["roshan", "Roshan morreu"], ["tormentor", "Tormentor morreu"], ["enemies", "Escolher os heróis inimigos"],
+  ["draft", "Mostrar ou esconder o painel de draft"], ["guide", "Mostrar ou esconder as notas do que vem aí"], ["mute", "Silenciar ou ligar a voz"], ["toggle", "Esconder ou mostrar o overlay"]];
 let keysSent = "";
 function applyHotkeys(keys) {
   if (!keys) return;
@@ -453,8 +453,8 @@ function render() {
   const strip = document.getElementById("strip"); strip.innerHTML = "";
   renderEnemies(live);
   if (!live) return;
-  for (const c of (st.cooldowns || []).slice(0, 4)) strip.append(chip((c.ult ? "ult " : "") + (c.seconds ? "" : "ready"), c.label, c.seconds ? fmt(c.seconds) : "ready", skillIcon(c.name)));
-  if (st.buyback != null) strip.append(chip(st.buyback <= 0 ? "ready" : "soon", "Buyback", st.buyback <= 0 ? "ready" : st.buyback + " short"));
+  for (const c of (st.cooldowns || []).slice(0, 4)) strip.append(chip((c.ult ? "ult " : "") + (c.seconds ? "" : "ready"), c.label, c.seconds ? fmt(c.seconds) : "pronto", skillIcon(c.name)));
+  if (st.buyback != null) strip.append(chip(st.buyback <= 0 ? "ready" : "soon", "Buyback", st.buyback <= 0 ? "pronto" : st.buyback + " faltando"));
   const feed = document.getElementById("feed"); feed.innerHTML = "";
   if (!st.settings || st.settings.feed !== false) for (const u of st.upcoming || []) {
     const d = document.createElement("div"), b = document.createElement("b"); d.className = "fline " + u.kind + (u.said ? " now" : "");
@@ -462,11 +462,11 @@ function render() {
   }
   for (const g of st.timers || []) strip.append(chip(g.left <= 30 ? "soon" : "", g.label, fmt(g.left)));
   if (st.build && st.build.items.length) {     // usual build for this hero and role; the next item shows the gold still needed
-    const row = document.createElement("div"); row.id = "build"; row.title = `Usual build in ${st.build.games} high-level games`;
+    const row = document.createElement("div"); row.id = "build"; row.title = `Build usual em ${st.build.games} partidas de alto nível`;
     for (const it of st.build.items) {
       const d = document.createElement("div"), isNext = st.build.next && st.build.next.item === it.item;
       d.className = "bitem" + (it.done ? " done" : "") + (isNext ? " next" : ""); d.append(skillIcon("item_" + it.item));
-      const l = document.createElement("span"); l.textContent = it.done ? "✓" : isNext ? (st.build.next.need ? st.build.next.need : "buy") : fmt(it.t).replace(/:\d\d$/, "m"); d.append(l);
+      const l = document.createElement("span"); l.textContent = it.done ? "✓" : isNext ? (st.build.next.need ? st.build.next.need : "comprar") : fmt(it.t).replace(/:\d\d$/, "m"); d.append(l);
       row.append(d);
     }
     strip.append(row);
