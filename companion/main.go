@@ -1,4 +1,4 @@
-// DOTA EDGE Companion: a small local program that listens to Dota 2's official Game State Integration feed
+// FORMULADOTA Companion: a small local program that listens to Dota 2's official Game State Integration feed
 // and shows / speaks role-based reminders (runes, lotus pools, Tormentor, lost towers, TP scroll, buyback).
 //
 // It never reads or modifies the game. Dota itself sends the data to http://127.0.0.1:<port>/gsi because of a
@@ -727,7 +727,7 @@ func dotaCfgDirs(custom string) []string {
 }
 
 func gsiFile(port int, token string) string {
-	return fmt.Sprintf(`"DOTA EDGE Companion"
+	return fmt.Sprintf(`"FORMULADOTA Companion"
 {
 	"uri"       "http://127.0.0.1:%d/gsi"
 	"timeout"   "5.0"
