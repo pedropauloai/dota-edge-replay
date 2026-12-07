@@ -18,7 +18,7 @@ const { pathToFileURL } = require("node:url");
 const { createAPI, createStorage, createSession } = require("./license");
 
 const { createUpdater, updateRequestAllowed } = require("./overlay-updater");
-const { overlayUpdatePublisher } = require("./package.json");
+const { overlayUpdatePublisher, overlayUpdatePublicKey } = require("./package.json");
 app.setName("FORMULADOTA Overlay"); // same Roaming profile and DPAPI binding as the portable 0.2.1
 app.setAppUserModelId("br.com.formuladota.overlay");
 let releaseUpdater, updateInterval, firstUpdateCheck;
@@ -283,7 +283,7 @@ else app.whenReady().then(async () => {
   setInterval(() => { if (win && !win.isDestroyed() && visible) win.setAlwaysOnTop(true, "screen-saver"); }, 5000);
 
   const licenseAPI = createAPI();
-  if (app.isPackaged && process.platform === "win32" && overlayUpdatePublisher) {
+  if (app.isPackaged && process.platform === "win32" && (overlayUpdatePublicKey || overlayUpdatePublisher)) {
     const { autoUpdater } = require("electron-updater");
     // electron-updater 6 uses this dedicated partition. Block off-scope requests/redirects
     // before Chromium can send the device credential.
@@ -291,7 +291,7 @@ else app.whenReady().then(async () => {
       ({ url, method }, done) => done({ cancel: !updateRequestAllowed(url, method) }),
     );
     releaseUpdater = createUpdater({
-      updater: autoUpdater, publisher: overlayUpdatePublisher, checkLicense: licenseAPI.check,
+      updater: autoUpdater, publisher: overlayUpdatePublisher, publicKey: overlayUpdatePublicKey, checkLicense: licenseAPI.check,
       onState: () => { if (tray && !quitting) tray.setContextMenu(menu()); },
     });
     if (releaseUpdater) updateInterval = setInterval(releaseUpdater.check, 30 * 60 * 1000);

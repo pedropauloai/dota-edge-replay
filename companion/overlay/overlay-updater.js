@@ -3,6 +3,7 @@ const path = require("node:path");
 const { execFile } = require("node:child_process");
 const { createReadStream } = require("node:fs");
 const { createHash } = require("node:crypto");
+const { publicUpdateKey, verifyUpdateManifest } = require("./overlay-update-signature");
 const { promisify } = require("node:util");
 const run = promisify(execFile);
 const FEED = "https://www.formuladota.com.br/api/overlay/updates/win-x64/";
@@ -29,7 +30,7 @@ function validateManifest(info) {
   if (entry.url !== name || (info.path != null && info.path !== name) ||
       !/^[A-Za-z0-9+/]{86}==$/.test(entry.sha512) ||
       !Number.isSafeInteger(entry.size) || entry.size < 1 || entry.size > 600 * 1024 * 1024) return null;
-  return { version: ver, hash: entry.sha512 };
+  return { version: ver, hash: entry.sha512, size: entry.size, signature: info.releaseSignature };
 }
 
 async function outsideDota() {
@@ -71,9 +72,11 @@ async function fileMatches(file, expected) {
   } catch { return false; }
 }
 
-function createUpdater({ updater, publisher, checkLicense, onState, outsideMatch = outsideDota, verify = signedPublisher,
+function createUpdater({ updater, publisher, publicKey, checkLicense, onState, outsideMatch = outsideDota, verify = signedPublisher,
   hashMatches = fileMatches }) {
-  if (!validPublisher(publisher)) return null;
+  const updateKey = publicUpdateKey(publicKey);
+  if (publicKey != null ? !updateKey : !validPublisher(publisher)) return null;
+  const trusted = (file, manifest) => updateKey ? verifyUpdateManifest(updateKey, manifest) : verify(file, publisher, manifest.version);
   let token, epoch = 0, cancellation, candidate, expected, busy = false, installing = false, state = { status: "idle" };
   const set = (status, version) => { state = { status, version }; onState(state); };
   const current = (id) => id === epoch && !!token;
@@ -87,8 +90,8 @@ function createUpdater({ updater, publisher, checkLicense, onState, outsideMatch
   updater.disableWebInstaller = true;
   updater.setFeedURL({ provider: "generic", url: FEED, useMultipleRangeRequest: false });
   updater.on("error", () => {}); // report only fixed, non-sensitive status labels
-  updater.verifyUpdateCodeSignature = async (names, file) => (expected && Array.isArray(names) && names.length === 1 &&
-    names[0] === publisher && await verify(file, publisher, expected.version)) ? null : "Assinatura do instalador não confirmada";
+  if (!updateKey) updater.verifyUpdateCodeSignature = async (names, file) => (expected && Array.isArray(names) && names.length === 1 &&
+    names[0] === publisher && await trusted(file, expected)) ? null : "Assinatura do instalador não confirmada";
 
   function pause() {
     token = undefined; epoch++; expected = candidate = undefined;
@@ -108,13 +111,13 @@ function createUpdater({ updater, publisher, checkLicense, onState, outsideMatch
       if (!current(id)) return;
       if (!update?.isUpdateAvailable) { set("current"); return; }
       expected = validateManifest(update.updateInfo);
-      if (!expected) { set("unavailable"); return; }
+      if (!expected || (updateKey && !verifyUpdateManifest(updateKey, expected))) { set("unavailable"); return; }
       cancellation = update.cancellationToken;
       set("downloading", expected.version);
       const files = await updater.downloadUpdate(cancellation);
       if (!current(id) || !expected) return;
       const file = updater.installerPath;
-      if (!files?.includes(file) || !await verify(file, publisher, expected.version) ||
+      if (!files?.includes(file) || !await trusted(file, expected) ||
           !await hashMatches(file, expected.hash) || !current(id)) { if (current(id)) set("unavailable"); return; }
       candidate = { ...expected, file };
       set("ready", candidate.version);
@@ -135,7 +138,7 @@ function createUpdater({ updater, publisher, checkLicense, onState, outsideMatch
     try {
       if (await checkLicense(credential) !== "active" || !current(id)) return "inactive";
       if (!await outsideMatch() || !current(id)) return "in-match";
-      if (updater.installerPath !== chosen.file || !await verify(chosen.file, publisher, chosen.version) ||
+      if (updater.installerPath !== chosen.file || !await trusted(chosen.file, chosen) ||
           !await hashMatches(chosen.file, chosen.hash) || !current(id)) return "unavailable";
       if (!await outsideMatch() || !current(id)) return "in-match";
       updater.quitAndInstall(false, false); // explicit only; no forced restart
