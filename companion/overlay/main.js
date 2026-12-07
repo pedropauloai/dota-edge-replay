@@ -5,7 +5,7 @@
 // Safety properties:
 //  - The window can never take keyboard focus (focusable: false), so a click on it cannot pull you out of the game.
 //  - It ignores the mouse entirely unless interact mode is on (Ctrl+Alt+Space) or "buttons always clickable" is set.
-//  - It cannot be closed by accident: closing is refused except through Quit in the tray menu.
+//  - It cannot be closed by accident: closing is refused except when the user explicitly exits the app.
 //  - The only thing it ever reads besides the companion is a screenshot of the top bar, to recognise the hero portraits.
 //  - If the companion process, the page or the renderer dies, it is restarted; the window stays on top.
 const { app, dialog, BrowserWindow, Tray, Menu, globalShortcut, ipcMain, nativeImage, screen, shell, desktopCapturer, safeStorage, session } = require("electron");
@@ -62,6 +62,7 @@ function disableRuntime() {
 }
 
 function beginRuntime(token) {
+  if (quitting) return;
   const run = { token, restarts: 0 };
   activeRuntime = run;
   if (releaseUpdater) {
@@ -156,7 +157,7 @@ function createWindow(run) {
     const r = await win.webContents.executeJavaScript("JSON.stringify({live: document.getElementById('hud').className, chips: document.querySelectorAll('.chip').length, skills: document.querySelectorAll('.skill').length, shell: !!window.overlayShell, locked: !document.body.classList.contains('interact') && !document.body.classList.contains('unlock'), rules: rules.length})");
     win.close();   // must be refused
     console.log("SELFTEST", r, "alwaysOnTop", win.isAlwaysOnTop(), "stillOpenAfterClose", !win.isDestroyed(), "bounds", JSON.stringify(win.getBounds()));
-    quitting = true; app.quit();
+    requestQuit();
   }, 6000);
 }
 
@@ -189,6 +190,10 @@ function updateMenu() {
   return [{ label: labels[status], enabled: !disabled, click: releaseUpdater.check }];
 }
 
+function requestQuit() {
+  if (!quitting) app.quit();
+}
+
 function menu() {
   const enabled = Boolean(activeRuntime && win && !win.isDestroyed());
   return Menu.buildFromTemplate([
@@ -201,7 +206,7 @@ function menu() {
     { label: "Testar no navegador", enabled, click: () => shell.openExternal(URL + "/overlay?preview=1") },
     { label: "Ajustes no navegador", enabled, click: () => shell.openExternal(URL + "/#hotkeys") },
     { type: "separator" },
-    { label: "Sair", click: () => { quitting = true; app.quit(); } },
+    { label: "Encerrar aplicativo", click: requestQuit },
   ]);
 }
 
@@ -242,6 +247,7 @@ else app.whenReady().then(async () => {
   const fromOverlay = (e) => Boolean(activeRuntime && win && !win.isDestroyed() && e.sender === win.webContents &&
     e.senderFrame && e.senderFrame === win.webContents.mainFrame && e.senderFrame.url === URL + "/overlay");
   ipcMain.on("hotkeys", (e, keys) => { if (fromOverlay(e) && keys && typeof keys === "object") registerHotkeys(keys); });
+  ipcMain.on("request-quit", (e) => { if (fromOverlay(e) && interact) requestQuit(); });
   ipcMain.on("open-settings", (e) => { if (fromOverlay(e)) shell.openExternal(URL + "/#hotkeys"); });
 
   // Read the hero lineups from a picture of the screen (see scan.js). Nothing is read from the game itself.
@@ -286,7 +292,7 @@ else app.whenReady().then(async () => {
     );
     releaseUpdater = createUpdater({
       updater: autoUpdater, publisher: overlayUpdatePublisher, checkLicense: licenseAPI.check,
-      onState: () => tray.setContextMenu(menu()),
+      onState: () => { if (tray && !quitting) tray.setContextMenu(menu()); },
     });
     if (releaseUpdater) updateInterval = setInterval(releaseUpdater.check, 30 * 60 * 1000);
   }
@@ -309,6 +315,7 @@ else app.whenReady().then(async () => {
   secured("pair", licenseSession.pair);
   secured("verify", licenseSession.verify);
   secured("signout", licenseSession.signOut);
+  ipcMain.on("license:quit", (e) => { if (fromLicense(e)) requestQuit(); });
   secured("approval", () => { const url = licenseSession.approval(); if (url) return shell.openExternal(url); });
   await licenseSession.init();
   if (licenseSession.state().status !== "active") createLicenseWindow();
@@ -317,4 +324,9 @@ else app.whenReady().then(async () => {
 app.on("second-instance", () => { if (app.isReady() && tray) createLicenseWindow(); });
 app.on("window-all-closed", () => {});       // keep running in the tray
 app.on("before-quit", () => { quitting = true; });
-app.on("will-quit", () => { clearInterval(updateInterval); if (licenseSession) licenseSession.dispose(); else disableRuntime(); });
+app.on("will-quit", () => {
+  clearInterval(updateInterval);
+  if (tray && !tray.isDestroyed()) tray.destroy();
+  tray = null;
+  if (licenseSession) licenseSession.dispose(); else disableRuntime();
+});

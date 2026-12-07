@@ -232,6 +232,7 @@
     <label class="check"><input type="checkbox" id="feedon"><span>Mostrar próximos lembretes no canto inferior direito</span></label>
     <table id="keys"></table>
     <button id="rebind" style="margin-top:8px;padding:4px 12px;font:inherit;color:#f3efe8;background:#181d24;border:1px solid #2f3843;border-radius:7px;cursor:pointer">Alterar atalhos…</button>
+    <button type="button" id="quit-overlay" hidden style="margin-top:8px;padding:4px 12px;font:inherit;color:#f3efe8;background:#302027;border:1px solid #693b48;border-radius:7px;cursor:pointer">Encerrar aplicativo</button>
   </div>
   <div id="draft" class="clickable always">
     <h2><span>Seleção de heróis <small id="dsub"></small></span><span id="drole"></span></h2>
@@ -559,6 +560,11 @@ document.getElementById("unlock").onchange = (e) => saveSetting({ unlock: e.targ
 document.getElementById("feedon").onchange = (e) => saveSetting({ feed: e.target.checked });
 document.getElementById("scanon").onchange = (e) => saveSetting({ scan: e.target.checked });
 document.getElementById("rebind").onclick = () => window.overlayShell && window.overlayShell.openSettings && window.overlayShell.openSettings();
+const quitOverlay = document.getElementById("quit-overlay");
+if (inShell && window.overlayShell.requestQuit) {
+  quitOverlay.hidden = false;
+  quitOverlay.onclick = () => window.overlayShell.requestQuit();
+}
 document.getElementById("lock").onclick = () => { if (window.overlayShell) window.overlayShell.setInteract(false); window.setInteract(false); };
 
 function render() {
