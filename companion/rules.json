@@ -78,12 +78,6 @@
       ]
     },
     {
-      "id": "tormentor",
-      "text": "Tormentor nasce as {at}. Tormentor e ouro e shard — joga no tempo dele.",
-      "first": 900,
-      "lead": 60
-    },
-    {
       "id": "night",
       "text": "A noite cai as {at}, a visao cai junto. Nao anda no escuro sem visao.",
       "first": 300,

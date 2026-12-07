@@ -319,14 +319,8 @@ function renderEnemies(live) {
   const tools = document.createElement("div"); tools.id = "tools";
   const pb = document.createElement("button"); pb.className = "clickable";
   pb.textContent = (st.enemies || []).length ? "Inimigos" : "Definir heróis inimigos"; pb.onclick = openPicker;
-  const rosh = document.createElement("button"), roshRun = (st.timers || []).some((g) => g.id === "rosh_max"); rosh.className = "clickable" + (roshRun ? " run" : "");
-  rosh.textContent = roshRun ? "Roshan ✕" : "Roshan morreu"; rosh.title = "Iniciar os timers de Aegis e renascimento do Roshan (Ctrl+Alt+R)";
-  rosh.onclick = () => post("/api/cast", { roshan: true, id: "toggle" });
-  const torm = document.createElement("button"), tormRun = (st.timers || []).some((g) => g.id === "tormentor"); torm.className = "clickable" + (tormRun ? " run" : "");
-  torm.textContent = tormRun ? "Tormentor ✕" : "Tormentor morreu"; torm.title = "Iniciar o timer de renascimento do Tormentor de 10:00 (Ctrl+Alt+T)";
-  torm.onclick = () => post("/api/cast", { tormentor: true, id: "toggle" });
   const gb = document.createElement("button"); gb.className = "clickable"; gb.textContent = "Guias completos"; gb.title = "Abrir o guia completo do seu herói, de cada inimigo e de cada aliado"; gb.onclick = () => openGuide();
-  tools.append(pb, rosh, torm, gb); box.append(tools);
+  tools.append(pb, gb); box.append(tools);
   const mine = document.createElement("div"); mine.id = "myrole"; mine.append("Minha função");
   for (let r = 1; r <= 5; r++) { const b = document.createElement("button"); b.className = "clickable" + (st.role === r ? " on" : ""); b.textContent = r; b.title = ROLE[r]; b.onclick = () => post("/api/role", { role: r }); mine.append(b); }
   box.append(mine);
@@ -500,7 +494,7 @@ async function renderDraft() {
 const inShell = !!window.overlayShell;
 let interact = !inShell;            // in a plain browser everything is clickable; in the desktop overlay it starts locked
 const KEY_LABELS = [["settings", "Abrir ou fechar este painel (deixa o overlay clicável)"], ["ult", "Inimigo 1–5 usou a ultimate", " + 1 … 5"],
-  ["buyback", "Inimigo 1–5 deu buyback", " + 1 … 5"], ["roshan", "Roshan morreu"], ["tormentor", "Tormentor morreu"], ["enemies", "Escolher os heróis inimigos"],
+  ["buyback", "Inimigo 1–5 deu buyback", " + 1 … 5"], ["enemies", "Escolher os heróis inimigos"],
   ["draft", "Mostrar ou esconder o painel de draft"], ["guide", "Mostrar ou esconder as notas do que vem aí"], ["toggle", "Esconder ou mostrar o overlay"]];
 let keysSent = "";
 function applyHotkeys(keys) {
@@ -636,7 +630,6 @@ function startDemo() {
     st.state = screen === "game" ? "IN_PROGRESS" : "HERO_SELECTION";
     st.draft.active = screen === "draft";
     st.cooldowns = [{ name:"tinker_rearm",label:"Rearmar",ult:true,seconds:Math.max(0,12-elapsed) }, {name:"item_blink",label:"Adaga de Translocação",seconds:0}];
-    st.timers = [{id:"rosh_max",label:"Roshan · janela",left:Math.max(0,92-elapsed)},{id:"tormentor",label:"Tormentor",left:Math.max(0,438-elapsed)}];
     st.upcoming = [{kind:"own",t:840,short:"Runa de poder"},{kind:"ally",t:900,short:"Prepare a próxima janela de farm"}].filter(u => u.t >= clock);
     byId("demo-clock").textContent = screen === "game" ? fmt(clock) : "ALL PICK";
     byId("demo-stage").textContent = screen === "game" ? "Partida simulada" : "Draft simulado";

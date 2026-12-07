@@ -226,8 +226,6 @@ else app.whenReady().then(async () => {
     enemies: () => { setInteract(true); js("openPicker()"); },
     draft: () => { draftOpen = !draftOpen; post("/api/draft", { open: draftOpen }); },   // manual draft panel
     guide: () => js("toggleFeed()"),                                     // the one-line coming-up notes
-    roshan: () => post("/api/cast", { roshan: true }),
-    tormentor: () => post("/api/cast", { tormentor: true }),
   };
   const registerHotkeys = (keys) => {
     globalShortcut.unregisterAll();
@@ -239,7 +237,7 @@ else app.whenReady().then(async () => {
     }
   };
   registerRuntimeHotkeys = () => registerHotkeys({ settings: "Control+Alt+Space", toggle: "Control+Shift+O", enemies: "Control+Alt+E", draft: "Control+Alt+D",
-    guide: "Control+Alt+G", roshan: "Control+Alt+R", tormentor: "Control+Alt+T", ult: "Control+Alt", buyback: "Control+Alt+Shift" });   // defaults until the page reports the saved ones
+    guide: "Control+Alt+G", ult: "Control+Alt", buyback: "Control+Alt+Shift" });   // defaults until the page reports the saved ones
   const fromOverlay = (e) => Boolean(activeRuntime && win && !win.isDestroyed() && e.sender === win.webContents &&
     e.senderFrame && e.senderFrame === win.webContents.mainFrame && e.senderFrame.url === URL + "/overlay");
   ipcMain.on("hotkeys", (e, keys) => { if (fromOverlay(e) && keys && typeof keys === "object") registerHotkeys(keys); });

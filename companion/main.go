@@ -1,5 +1,5 @@
 // FORMULADOTA Companion: a small local program that listens to Dota 2's official Game State Integration feed
-// and shows role-based reminders (runes, lotus pools, Tormentor, lost towers, TP scroll, buyback).
+// and shows role-based reminders (runes, lotus pools, lost towers, TP scroll, buyback).
 //
 // It never reads or modifies the game. Dota itself sends the data to http://127.0.0.1:<port>/gsi because of a
 // config file in the game's cfg/gamestate_integration folder, which `-install` writes.
@@ -94,7 +94,7 @@ type config struct {
 
 var defaultHotkeys = map[string]string{
 	"settings": "Control+Alt+Space", "toggle": "Control+Shift+O", "mute": "Control+Shift+M", "enemies": "Control+Alt+E",
-	"draft": "Control+Alt+D", "guide": "Control+Alt+G", "roshan": "Control+Alt+R", "tormentor": "Control+Alt+T", "ult": "Control+Alt", "buyback": "Control+Alt+Shift",
+	"draft": "Control+Alt+D", "guide": "Control+Alt+G", "ult": "Control+Alt", "buyback": "Control+Alt+Shift",
 }
 
 var hotkeyPattern = regexp.MustCompile(`^(Control|Alt|Shift)(\+(Control|Alt|Shift))*(\+([A-Z0-9]|F[0-9]{1,2}|Space|Tab|[\[\];',./\\=-]|` + "`" + `))?$`)
@@ -257,11 +257,11 @@ func (s *server) enemyView() []map[string]any {
 	return out
 }
 
-// globalTimers are the running timers that belong to no enemy (Roshan, Aegis).
+// globalTimers are the running timers that belong to no enemy (Aegis).
 func (s *server) globalTimers() []map[string]any {
 	out := []map[string]any{}
 	t := s.engine.EnemyTimers()
-	for _, g := range [][2]string{{"aegis", "Aegis expires"}, {"rosh_min", "Roshan earliest"}, {"rosh_max", "Roshan latest"}, {"tormentor", "Tormentor back"}} {
+	for _, g := range [][2]string{{"aegis", "Aegis expires"}} {
 		if v, ok := t[g[0]]; ok {
 			out = append(out, map[string]any{"id": g[0], "label": g[1], "left": v[0]})
 		}
@@ -970,14 +970,12 @@ func (s *server) routes(mux *http.ServeMux) {
 		_, _ = w.Write(scanJSON)
 	})
 	// {"id": "enigma_black_hole"} starts that countdown (again = cancel). {"slot": 2} is the second enemy's
-	// ultimate, {"slot": 2, "buyback": true} their buyback. {"roshan": true} starts the Roshan timers.
+	// ultimate, {"slot": 2, "buyback": true} their buyback.
 	mux.HandleFunc("/api/cast", func(w http.ResponseWriter, r *http.Request) {
 		var in struct {
 			ID      string `json:"id"`
 			Slot    int    `json:"slot"`
 			Buyback bool   `json:"buyback"`
-			Roshan  bool   `json:"roshan"`
-			Torm    bool   `json:"tormentor"`
 		}
 		if !jsonPost(w, r, &in) {
 			return
@@ -985,22 +983,6 @@ func (s *server) routes(mux *http.ServeMux) {
 		s.mu.Lock()
 		defer s.mu.Unlock()
 		defer func() { s.publish("status", s.status()) }()
-		if in.Roshan {
-			if _, running := s.engine.EnemyTimers()["rosh_max"]; running && in.ID == "toggle" {
-				s.engine.RoshanUndo()
-			} else {
-				s.engine.RoshanKilled()
-			}
-			return
-		}
-		if in.Torm {
-			if _, running := s.engine.EnemyTimers()["tormentor"]; running && in.ID == "toggle" {
-				s.engine.Cancel("tormentor")
-			} else {
-				s.engine.TormentorKilled()
-			}
-			return
-		}
 		hotkey := in.ID == ""
 		if hotkey && in.Slot >= 1 && in.Slot <= len(s.enemies) {
 			for _, m := range s.trackables(s.enemies[in.Slot-1]) {
