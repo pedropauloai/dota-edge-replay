@@ -43,8 +43,8 @@
   #dgrid button.ban { opacity: .28; filter: grayscale(1); border-color: #555; } #dgrid button.want { border-color: #E8B33C; background: rgba(232,179,60,.3); }
   .dcols { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 8px; }
   .dcols h3 { margin: 0 0 4px; font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: #8b939d; }
-  .sug { display: grid; grid-template-columns: 26px 1fr; gap: 6px; align-items: center; width: 100%; padding: 2px 4px; margin-bottom: 2px; text-align: left; color: #f3efe8; background: none; border: 1px solid transparent; border-radius: 6px; cursor: pointer; font: inherit; }
-  .sug:hover { border-color: #E8B33C; } .sug img { width: 26px; height: 26px; } .sug b { display: block; font-size: 12px; } .sug span { color: #8b939d; font-size: 10.5px; line-height: 1.2; display: block; }
+  .sug { display: grid; grid-template-columns: 48px minmax(0, 1fr); gap: 6px; align-items: center; width: 100%; padding: 2px 4px; margin-bottom: 2px; text-align: left; color: #f3efe8; background: none; border: 1px solid transparent; border-radius: 6px; cursor: pointer; font: inherit; }
+  .sug:hover { border-color: #E8B33C; } .sug img { width: 48px; height: 27px; object-fit: cover; border-radius: 3px; } .sug img.compact { object-fit: contain; } .sug span { color: #8b939d; font-size: 10.5px; line-height: 1.2; display: block; }
   body:not(.interact):not(.unlock) .clickable.always { pointer-events: auto !important; cursor: auto; }
   body.interact #hud.live { opacity: 1; }
   /* Locked (default): nothing on the overlay takes a click. Interact mode (hotkey) or the "always clickable" setting enables the buttons. */
@@ -285,6 +285,16 @@ const CDN = "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react
 const icon = (src) => { const i = document.createElement("img"); i.src = src; i.alt = ""; i.onerror = () => i.remove(); return i; };
 const skillIcon = (id) => icon(`${CDN}/${id.startsWith("item_") ? "items/" + id.slice(5) : "abilities/" + id}.png`);
 const heroIcon = (key) => icon(`${CDN}/heroes/icons/${key}.png`);
+const draftPortrait = (key, name) => {
+  const img = icon(`${CDN}/heroes/${key}.png`);
+  img.alt = name;
+  img.onerror = () => {
+    img.onerror = () => { img.hidden = true; };
+    img.classList.add("compact");
+    img.src = `${CDN}/heroes/icons/${key}.png`;
+  };
+  return img;
+};
 const post = (url, body) => isDemo ? demoPost(url, body) : fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
 const chip = (cls, text, val, img) => { const d = document.createElement("div"), b = document.createElement("b"); d.className = "chip " + cls; d.textContent = text; if (img) d.prepend(img); b.textContent = val; d.append(b); return d; };
 
@@ -319,14 +329,8 @@ function renderEnemies(live) {
   const tools = document.createElement("div"); tools.id = "tools";
   const pb = document.createElement("button"); pb.className = "clickable";
   pb.textContent = (st.enemies || []).length ? "Inimigos" : "Definir heróis inimigos"; pb.onclick = openPicker;
-  const rosh = document.createElement("button"), roshRun = (st.timers || []).some((g) => g.id === "rosh_max"); rosh.className = "clickable" + (roshRun ? " run" : "");
-  rosh.textContent = roshRun ? "Roshan ✕" : "Roshan morreu"; rosh.title = "Iniciar os timers de Aegis e renascimento do Roshan (Ctrl+Alt+R)";
-  rosh.onclick = () => post("/api/cast", { roshan: true, id: "toggle" });
-  const torm = document.createElement("button"), tormRun = (st.timers || []).some((g) => g.id === "tormentor"); torm.className = "clickable" + (tormRun ? " run" : "");
-  torm.textContent = tormRun ? "Tormentor ✕" : "Tormentor morreu"; torm.title = "Iniciar o timer de renascimento do Tormentor de 10:00 (Ctrl+Alt+T)";
-  torm.onclick = () => post("/api/cast", { tormentor: true, id: "toggle" });
   const gb = document.createElement("button"); gb.className = "clickable"; gb.textContent = "Guias completos"; gb.title = "Abrir o guia completo do seu herói, de cada inimigo e de cada aliado"; gb.onclick = () => openGuide();
-  tools.append(pb, rosh, torm, gb); box.append(tools);
+  tools.append(pb, gb); box.append(tools);
   const mine = document.createElement("div"); mine.id = "myrole"; mine.append("Minha função");
   for (let r = 1; r <= 5; r++) { const b = document.createElement("button"); b.className = "clickable" + (st.role === r ? " on" : ""); b.textContent = r; b.title = ROLE[r]; b.onclick = () => post("/api/role", { role: r }); mine.append(b); }
   box.append(mine);
@@ -488,8 +492,12 @@ async function renderDraft() {
   for (const [id, list, mode] of [["sbans", d.suggest.bans, "ban"], ["spicks", d.suggest.picks, "want"]]) {
     const box = document.getElementById(id); box.innerHTML = "";
     for (const x of list.slice(0, 5)) {
-      const b = document.createElement("button"), t = document.createElement("div"), n = document.createElement("b"), r = document.createElement("span");
-      b.className = "sug"; b.title = mode === "ban" ? "Clique pra marcar como banido" : "Clique pra marcar como seu herói"; n.textContent = x.name; r.textContent = x.reason; t.append(n, r); b.append(heroIcon(x.hero), t);
+      const b = document.createElement("button"), reason = document.createElement("span");
+      const action = mode === "ban" ? "Banir" : "Escolher";
+      b.className = "sug"; b.title = `${action} ${x.name}`;
+      b.setAttribute("aria-label", `${b.title}. ${x.reason}`);
+      reason.textContent = x.reason;
+      b.append(draftPortrait(x.hero, x.name), reason);
       b.onclick = () => post("/api/draft", { list: mode, hero: x.hero });
       box.append(b);
     }
@@ -500,7 +508,7 @@ async function renderDraft() {
 const inShell = !!window.overlayShell;
 let interact = !inShell;            // in a plain browser everything is clickable; in the desktop overlay it starts locked
 const KEY_LABELS = [["settings", "Abrir ou fechar este painel (deixa o overlay clicável)"], ["ult", "Inimigo 1–5 usou a ultimate", " + 1 … 5"],
-  ["buyback", "Inimigo 1–5 deu buyback", " + 1 … 5"], ["roshan", "Roshan morreu"], ["tormentor", "Tormentor morreu"], ["enemies", "Escolher os heróis inimigos"],
+  ["buyback", "Inimigo 1–5 deu buyback", " + 1 … 5"], ["enemies", "Escolher os heróis inimigos"],
   ["draft", "Mostrar ou esconder o painel de draft"], ["guide", "Mostrar ou esconder as notas do que vem aí"], ["toggle", "Esconder ou mostrar o overlay"]];
 let keysSent = "";
 function applyHotkeys(keys) {
@@ -636,7 +644,6 @@ function startDemo() {
     st.state = screen === "game" ? "IN_PROGRESS" : "HERO_SELECTION";
     st.draft.active = screen === "draft";
     st.cooldowns = [{ name:"tinker_rearm",label:"Rearmar",ult:true,seconds:Math.max(0,12-elapsed) }, {name:"item_blink",label:"Adaga de Translocação",seconds:0}];
-    st.timers = [{id:"rosh_max",label:"Roshan · janela",left:Math.max(0,92-elapsed)},{id:"tormentor",label:"Tormentor",left:Math.max(0,438-elapsed)}];
     st.upcoming = [{kind:"own",t:840,short:"Runa de poder"},{kind:"ally",t:900,short:"Prepare a próxima janela de farm"}].filter(u => u.t >= clock);
     byId("demo-clock").textContent = screen === "game" ? fmt(clock) : "ALL PICK";
     byId("demo-stage").textContent = screen === "game" ? "Partida simulada" : "Draft simulado";

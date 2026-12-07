@@ -92,7 +92,7 @@ $("role").onchange = (e) => fetch("/api/role", { method: "POST", headers: { "Con
 $("test").onclick = () => alertNow({ text: "Runa de poder aos 6:00", clock: st.clock });
 // ---- hotkey editor (this page can take the keyboard; the overlay never does) ----
 const KEYS = [["settings", "Abrir ajustes do overlay"], ["ult", "Inimigo usou ultimate (depois 1–5)", true], ["buyback", "Inimigo usou recompra (depois 1–5)", true],
-  ["roshan", "Roshan morreu"], ["tormentor", "Tormentor morreu"], ["enemies", "Escolher heróis inimigos"], ["draft", "Painel de draft"], ["guide", "Mostrar ou ocultar próximas notas"], ["toggle", "Mostrar ou ocultar o overlay"]];
+  ["enemies", "Escolher heróis inimigos"], ["draft", "Painel de draft"], ["guide", "Mostrar ou ocultar próximas notas"], ["toggle", "Mostrar ou ocultar o overlay"]];
 let recording = null, shownKeys = "";
 const pretty = (v) => (v || "").replace(/Control/g, "Ctrl");
 function renderKeys() {
