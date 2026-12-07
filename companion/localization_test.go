@@ -75,6 +75,13 @@ func TestNativeLocalizationFixture(t *testing.T) {
 
 	mux := http.NewServeMux()
 	s.routes(mux)
+	for path, word := range map[string]string{"/": "nova combinação", "/overlay": "início da partida"} {
+		page := httptest.NewRecorder()
+		mux.ServeHTTP(page, httptest.NewRequest(http.MethodGet, path, nil))
+		if page.Code != http.StatusOK || page.Header().Get("Content-Type") != "text/html; charset=utf-8" || !strings.Contains(page.Body.String(), word) {
+			t.Fatalf("charset ou acentuação não preservados em %s: %d %q", path, page.Code, page.Header().Get("Content-Type"))
+		}
+	}
 	readRoute := func(path string) string {
 		w := httptest.NewRecorder()
 		mux.ServeHTTP(w, httptest.NewRequest(http.MethodGet, path, nil))

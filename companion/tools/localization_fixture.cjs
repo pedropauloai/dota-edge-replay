@@ -12,6 +12,7 @@ let connections = new Set(), disconnected = false;
 const server = http.createServer((req,res) => {
   const p = new URL(req.url,"http://127.0.0.1").pathname;
   if (p === "/overlay") return bytes(res,"text/html; charset=utf-8",read("web/overlay.html"));
+  if (p === "/") return bytes(res,"text/html; charset=utf-8",read("web/index.html"));
   if (p === "/api/state") return bytes(res,"application/json",JSON.stringify(data.hud));
   if (p === "/api/heroes") return bytes(res,"application/json",JSON.stringify(data.labels));
   if (p === "/api/guide") return bytes(res,"application/json",JSON.stringify(data.guides));
@@ -36,7 +37,15 @@ async function wait(win, check) {
  const view = new BrowserWindow({show:false,width:1600,height:900,webPreferences:{sandbox:true,backgroundThrottling:false,partition:"fixture-ptbr"}});
  const url = "http://127.0.0.1:"+server.address().port;
  try {
+   await view.loadURL(url+"/");
+   const settings = await wait(view,"document.querySelector('#keylist').textContent.includes('Padrão') && document.body.innerText");
+   for (const label of ["Função", "Rota difícil", "Histórico", "Escolher heróis inimigos", "próximas notas"]) {
+     assert(settings.toLocaleLowerCase("pt-BR").includes(label.toLocaleLowerCase("pt-BR")), "Rótulo local ausente: " + label);
+   }
+   await view.webContents.executeJavaScript("document.getElementById('test').click()");
+   await wait(view,"document.getElementById('now').textContent.includes('Runa de poder às 6:00')");
    await view.loadURL(url+"/overlay");
+   assert.equal(await view.webContents.executeJavaScript("document.characterSet"), "UTF-8");
    const hud = await wait(view,"document.querySelector('#strip').textContent.includes('Explosão de Gelo') && document.querySelector('#strip').textContent");
    assert(hud.includes("Adaga de Translocação"));
    assert(!hud.includes("Ice Blast"));
