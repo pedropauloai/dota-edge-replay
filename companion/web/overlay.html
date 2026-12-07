@@ -232,6 +232,7 @@
     <label class="check"><input type="checkbox" id="feedon"><span>Mostrar próximos lembretes no canto inferior direito</span></label>
     <table id="keys"></table>
     <button id="rebind" style="margin-top:8px;padding:4px 12px;font:inherit;color:#f3efe8;background:#181d24;border:1px solid #2f3843;border-radius:7px;cursor:pointer">Alterar atalhos…</button>
+    <button type="button" id="quit-overlay" hidden style="margin-top:8px;padding:4px 12px;font:inherit;color:#f3efe8;background:#302027;border:1px solid #693b48;border-radius:7px;cursor:pointer">Encerrar aplicativo</button>
   </div>
   <div id="draft" class="clickable always">
     <h2><span>Seleção de heróis <small id="dsub"></small></span><span id="drole"></span></h2>
@@ -250,7 +251,7 @@
 </div>
 
 <section id="demo-ui" aria-label="Simulação do overlay sem Dota 2">
-  <header class="demo-bar"><div class="demo-title"><img src="/web/formuladota-mark.png" alt=""><div><strong>FORMULADOTA</strong><small>Overlay · ambiente de demonstração</small></div></div>
+  <header class="demo-bar"><div class="demo-title"><img src="/web/formuladota-mark.png" alt=""><div><strong>FORMULADOTA</strong><small>Overlay · prévia interativa</small></div></div>
   <div class="demo-actions"><button type="button" id="demo-game" aria-pressed="true">Partida</button><button type="button" id="demo-draft" aria-pressed="false">Seleção de heróis</button><button type="button" id="demo-settings" aria-pressed="false">Ajustes</button><button type="button" id="demo-play" aria-pressed="false">Rodar relógio</button></div></header>
   <div class="demo-field" aria-hidden="true">
     <svg viewBox="0 0 1280 720" preserveAspectRatio="xMidYMid slice">
@@ -275,7 +276,8 @@
 
 <script>
 const q = new URLSearchParams(location.search);
-const isDemo = q.has("preview") && !window.overlayShell;
+// Um navegador comum sempre recebe a demonstração: não lê nem altera a partida.
+const isDemo = !window.overlayShell;
 let demoPost, demoGuide;
 let rules = [], st = { clock: 0, role: 5, connected: false, state: "", cooldowns: [] }, hideAt = 0;
 const fmt = (t) => Math.floor(t / 60) + ":" + String(t % 60).padStart(2, "0");
@@ -558,6 +560,11 @@ document.getElementById("unlock").onchange = (e) => saveSetting({ unlock: e.targ
 document.getElementById("feedon").onchange = (e) => saveSetting({ feed: e.target.checked });
 document.getElementById("scanon").onchange = (e) => saveSetting({ scan: e.target.checked });
 document.getElementById("rebind").onclick = () => window.overlayShell && window.overlayShell.openSettings && window.overlayShell.openSettings();
+const quitOverlay = document.getElementById("quit-overlay");
+if (inShell && window.overlayShell.requestQuit) {
+  quitOverlay.hidden = false;
+  quitOverlay.onclick = () => window.overlayShell.requestQuit();
+}
 document.getElementById("lock").onclick = () => { if (window.overlayShell) window.overlayShell.setInteract(false); window.setInteract(false); };
 
 function render() {

@@ -23,5 +23,6 @@ function paint(s) {
  $("pair").textContent = s.status === "pairing" ? "Gerar outro código" : "Gerar código";
 }
 for (const id of ["pair","approval","verify","signout"]) $(id).onclick = () => api[id]().catch(() => paint({status:"offline"}));
+document.getElementById("quit").onclick = () => api.quit();
 api.watch(paint);
 api.status().then(paint).catch(() => paint({status:"offline"}));
