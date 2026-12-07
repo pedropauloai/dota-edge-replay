@@ -198,7 +198,8 @@ function menu() {
     { label: (interact ? "Fechar" : "Abrir") + " ajustes do overlay (Ctrl+Alt+Espaço)", enabled, click: () => setInteract(!interact) },
     { label: visible ? "Ocultar overlay (Ctrl+Shift+O)" : "Mostrar overlay (Ctrl+Shift+O)", enabled, click: toggle },
     { label: "Escolher heróis inimigos (Ctrl+Alt+E)", enabled, click: () => { setInteract(true); js("openPicker()"); } },
-    { label: "Ajustes no navegador", enabled, click: () => shell.openExternal(URL) },
+    { label: "Testar no navegador", enabled, click: () => shell.openExternal(URL + "/overlay?preview=1") },
+    { label: "Ajustes no navegador", enabled, click: () => shell.openExternal(URL + "/#hotkeys") },
     { type: "separator" },
     { label: "Sair", click: () => { quitting = true; app.quit(); } },
   ]);

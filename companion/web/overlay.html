@@ -250,7 +250,7 @@
 </div>
 
 <section id="demo-ui" aria-label="Simulação do overlay sem Dota 2">
-  <header class="demo-bar"><div class="demo-title"><img src="/web/formuladota-mark.png" alt=""><div><strong>FORMULADOTA</strong><small>Overlay · ambiente de demonstração</small></div></div>
+  <header class="demo-bar"><div class="demo-title"><img src="/web/formuladota-mark.png" alt=""><div><strong>FORMULADOTA</strong><small>Overlay · prévia interativa</small></div></div>
   <div class="demo-actions"><button type="button" id="demo-game" aria-pressed="true">Partida</button><button type="button" id="demo-draft" aria-pressed="false">Seleção de heróis</button><button type="button" id="demo-settings" aria-pressed="false">Ajustes</button><button type="button" id="demo-play" aria-pressed="false">Rodar relógio</button></div></header>
   <div class="demo-field" aria-hidden="true">
     <svg viewBox="0 0 1280 720" preserveAspectRatio="xMidYMid slice">
@@ -275,7 +275,8 @@
 
 <script>
 const q = new URLSearchParams(location.search);
-const isDemo = q.has("preview") && !window.overlayShell;
+// Um navegador comum sempre recebe a demonstração: não lê nem altera a partida.
+const isDemo = !window.overlayShell;
 let demoPost, demoGuide;
 let rules = [], st = { clock: 0, role: 5, connected: false, state: "", cooldowns: [] }, hideAt = 0;
 const fmt = (t) => Math.floor(t / 60) + ":" + String(t % 60).padStart(2, "0");
