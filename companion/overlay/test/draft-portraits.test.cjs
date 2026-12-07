@@ -28,8 +28,8 @@ test("draft recommendations display the official hero portraits and only the rea
     icon: (src) => ({ ...element("img"), src }),
     post: (route, payload) => calls.push([route, payload.list, payload.hero]),
   });
-  for (const [list, name, slug, reason, action] of [[sbans, "Axe", "axe", "53% de vitórias", "ban"],
-    [spicks, "Puck", "puck", "+2 como aliado", "want"]]) {
+  assert.equal(sbans.children.length, 0);
+  for (const [list, name, slug, reason, action] of [[spicks, "Puck", "puck", "+2 como aliado", "want"]]) {
     const [button] = list.children, [img, text] = button.children;
     assert.deepEqual(button.children.map(c => c.tag), ["img", "span"]);
     assert(img.src.endsWith("/heroes/" + slug + ".png"));
@@ -43,4 +43,10 @@ test("draft recommendations display the official hero portraits and only the rea
     button.onclick();
     assert.deepEqual(calls.at(-1), ["/api/draft", action, slug]);
   }
+});
+
+test("All Pick starts directly with hero selection; no veto UI", () => {
+  assert(!/data-m="ban"|id="sbans"|Vetos sugeridos/.test(html));
+  const draftStep = html.match(/function draftStep\(d\) \{[^}]*\}/)[0];
+  assert.equal(vm.runInNewContext(draftStep + '\ndraftStep({phase:"HERO_SELECTION",elapsed:0})'), "pick");
 });
