@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>FORMULADOTA Companion</title>
+<title>FORMULADOTA Overlay</title>
 <style>
   :root { --bg:#06080b; --panel:#0c1015; --panel2:#131921; --line:#1b222b; --txt:#f3f5f7; --mut:#8a95a3; --gold:#45c8ff; --rad:#35d07f; --dire:#ff5a47; color-scheme: dark; }
   * { box-sizing: border-box; }
@@ -39,7 +39,7 @@
     <div class="row">
       <label for="role" class="hint">Função</label>
       <select id="role">
-        <option value="1">1 · Carry</option><option value="2">2 · Mid</option><option value="3">3 · Offlane</option>
+        <option value="1">1 · Carregador</option><option value="2">2 · Rota do meio</option><option value="3">3 · Rota difícil</option>
         <option value="4">4 · Suporte 4</option><option value="5">5 · Suporte 5</option>
       </select>
       <button id="test">Testar aviso</button>
@@ -67,7 +67,7 @@ function render() {
   $("led").className = "led" + (st.connected ? " on" : "");
   $("conn").textContent = !st.connected ? "Aguardando Dota" : live ? "Em partida" : "Conectado";
   $("clock").textContent = live ? fmt(st.clock) : "–:––";
-  $("sub").textContent = live ? (st.hero || "").replace("npc_dota_hero_", "").replace(/_/g, " ") : st.connected ? "Dota aberto. Os lembretes começam com a partida." : "Os lembretes aparecem quando a partida começar.";
+  $("sub").textContent = live ? (st.heroName || "Em partida") : st.connected ? "Dota aberto. Os lembretes começam com a partida." : "Os lembretes aparecem quando a partida começar.";
   $("role").value = st.role;
   if (st.data && st.data.heroes && !live) $("sub").textContent += ` Notas de ${st.data.heroes} heróis carregadas de ${st.data.matches} replays.`;
   const up = rules.filter((r) => !r.off && (!r.roles || !r.roles.length || r.roles.includes(st.role)))
@@ -89,10 +89,10 @@ function alertNow(a) {
   for (const x of log) { const li = document.createElement("li"), t = document.createElement("time"), sp = document.createElement("span"); t.textContent = fmt(x.clock); sp.textContent = x.text; sp.prepend(t); li.append(sp); $("log").append(li); }
 }
 $("role").onchange = (e) => fetch("/api/role", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ role: Number(e.target.value) }) });
-$("test").onclick = () => alertNow({ text: "Runa de poder aos 6:00", clock: st.clock });
+$("test").onclick = () => alertNow({ text: "Runa de poder às 6:00", clock: st.clock });
 // ---- hotkey editor (this page can take the keyboard; the overlay never does) ----
-const KEYS = [["settings", "Abrir ajustes do overlay"], ["ult", "Inimigo usou ultimate (depois 1–5)", true], ["buyback", "Inimigo usou recompra (depois 1–5)", true],
-  ["enemies", "Escolher heróis inimigos"], ["draft", "Painel de draft"], ["guide", "Mostrar ou ocultar próximas notas"], ["toggle", "Mostrar ou ocultar o overlay"]];
+const KEYS = [["settings", "Abrir ajustes do overlay"], ["ult", "Inimigo usou habilidade suprema (depois 1–5)", true], ["buyback", "Inimigo usou recompra (depois 1–5)", true],
+  ["enemies", "Escolher heróis inimigos"], ["draft", "Seleção de heróis"], ["guide", "Mostrar ou ocultar próximas notas"], ["toggle", "Mostrar ou ocultar o overlay"]];
 let recording = null, shownKeys = "";
 const pretty = (v) => (v || "").replace(/Control/g, "Ctrl");
 function renderKeys() {

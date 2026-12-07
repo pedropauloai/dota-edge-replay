@@ -5,7 +5,7 @@
    "id": "night_smoke",
    "night": true,
    "after": 480,
-   "text": "A noite caiu e a visao encurtou. Hora boa de fumar com o time pra buscar uma kill."
+   "text": "A noite caiu e a visão diminuiu. Use a fumaça com seu time para buscar um abate."
   },
   {
    "id": "night_safe",
@@ -15,12 +15,12 @@
     1,
     2
    ],
-   "text": "Noite: voce enxerga menos. Farma perto da sua visao, nao no escuro."
+   "text": "À noite você enxerga menos. Farme perto da área em que seu time tem visão."
   },
   {
    "id": "shard",
    "at": 870,
-   "text": "Jogador de alto nivel costuma ter o Aghanim's Shard por volta de {t}. Ta na loja desde os 15:00.",
+   "text": "Jogadores de alto nível costumam ter o Fragmento de Aghanim por volta de {t}. Ele fica disponível na loja aos 15:00.",
    "at_from": "item:aghanims_shard",
    "offset": -150
   },
@@ -43,7 +43,7 @@
     4,
     5
    ],
-   "text": "{enemy} pode ficar invisivel. Leva Sentry ou Dust."
+   "text": "Leve Sentinela Reveladora ou Pó da Revelação para enfrentar {enemy}."
   },
   {
    "id": "invis_again",
@@ -59,7 +59,7 @@
     4,
     5
    ],
-   "text": "Confere se voce tem deteccao pro {enemy} antes da proxima briga.",
+   "text": "Confira se você tem detecção para enfrentar {enemy} antes da próxima luta.",
    "at_from": "general:first_smoke",
    "offset": -90
   },
@@ -78,7 +78,7 @@
     "mars",
     "puck"
    ],
-   "text": "{enemy} tem uma ultimate que ganha a briga. Espalha na luta e clica no botao quando ele usar."
+   "text": "Contra {enemy}, mantenha distância dos aliados na luta. Marque a habilidade suprema no Overlay após o uso."
   },
   {
    "id": "hooks",
@@ -95,7 +95,7 @@
     4,
     5
    ],
-   "text": "{enemy} precisa de linha limpa pra te pegar. Fica atras dos seus creeps."
+   "text": "Use as criaturas aliadas como proteção contra os puxões de {enemy}."
   },
   {
    "id": "night_stalker",
@@ -103,7 +103,7 @@
    "enemy": [
     "night_stalker"
    ],
-   "text": "Night Stalker e mais forte a noite, e a primeira noite comeca as 5:00. Fica perto da sua torre."
+   "text": "Night Stalker ganha força à noite, e a primeira começa às 5:00. Jogue perto da sua torre."
   },
   {
    "id": "globals",
@@ -115,7 +115,7 @@
     "invoker",
     "gyrocopter"
    ],
-   "text": "{enemy} pode te acertar de qualquer lugar do mapa. Nao anda por ai com pouca vida."
+   "text": "Cuidado com as habilidades de alcance global de {enemy}, principalmente se estiver com pouca vida."
   },
   {
    "id": "illusions",
@@ -132,7 +132,7 @@
     2,
     3
    ],
-   "text": "Contra {enemy}, dano em area ganha a briga. Pensa num item que acerta varios.",
+   "text": "Contra {enemy}, considere itens e habilidades que causem dano em área.",
    "at_from": "item:maelstrom",
    "offset": -120
   },
@@ -150,7 +150,7 @@
     "oracle",
     "life_stealer"
    ],
-   "text": "{enemy} vive de cura. Um item de reducao de cura ajuda muito.",
+   "text": "Considere reduzir a cura ao enfrentar {enemy}.",
    "at_from": "item:spirit_vessel",
    "offset": -150
   },
@@ -167,7 +167,7 @@
     2,
     3
    ],
-   "text": "Break desliga a passiva do {enemy}. Silver Edge e um jeito de ter."
+   "text": "Lâmina de Prata pode desativar habilidades passivas ao enfrentar {enemy}."
   },
   {
    "id": "pushers",
@@ -181,7 +181,7 @@
     "death_prophet",
     "chen"
    ],
-   "text": "{enemy} leva torre rapido, e a primeira torre costuma cair por volta de {t}. Defende cedo em vez de trocar.",
+   "text": "Defenda suas torres cedo contra {enemy}: a primeira costuma cair por volta de {t}.",
    "at_from": "general:first_tower",
    "offset": -240
   },
@@ -202,7 +202,7 @@
     4,
     5
    ],
-   "text": "{enemy} pode te silenciar. Um item de dispel ou imunidade a magia te mantem na briga.",
+   "text": "Contra {enemy}, considere dissipação ou imunidade a efeitos para lidar com o silêncio.",
    "at_from": "item:manta",
    "offset": -150
   },
@@ -213,7 +213,7 @@
     4,
     5
    ],
-   "text": "Quando nao precisam de voce na lane, empilha um campo proximo aos 53 segundos do minuto.",
+   "text": "Quando a rota estiver segura sem você, acumule criaturas em um campo perto dos 53 segundos de cada minuto.",
    "at_from": "general:carry_jungle_start",
    "offset": -600
   },
@@ -245,7 +245,7 @@
     2,
     3
    ],
-   "text": "Seu heroi limpa campo empilhado rapido. Pede pros seus suportes empilharem os campos grandes, e puxa um voce mesmo aos 53 segundos quando passar por perto.",
+   "text": "Seu herói limpa campos acumulados rapidamente. Peça ajuda aos suportes e acumule o campo se passar por ele perto dos 53 segundos.",
    "at_from": "general:carry_jungle_start",
    "offset": -540
   },
@@ -277,7 +277,7 @@
     4,
     5
    ],
-   "text": "{enemy} limpa campo empilhado rapido, entao os suportes deles provavelmente estao empilhando. Coloca ward ou confere os campos grandes deles e quebra os stacks.",
+   "text": "Vigie os campos grandes de {enemy}: as criaturas acumuladas aceleram o farm.",
    "enemy_roles": [
     1,
     2,
@@ -309,7 +309,7 @@
     "magnataur",
     "earthshaker"
    ],
-   "text": "{enemy} provavelmente ta limpando stacks na jungle dele agora: os carries costumam ir pra jungle por volta de {t}. Um smoke la pode pegar eles.",
+   "text": "Jogadores dessa função costumam ir à selva por volta de {t}. Busque {enemy} com uma fumaça se tiver visão da área.",
    "enemy_roles": [
     1,
     2,
@@ -319,24 +319,12 @@
    "offset": -60
   },
   {
-   "id": "roshan_window",
-   "at_from": "general:first_roshan",
-   "offset": -180,
-   "text": "Time de alto nivel costuma fazer o primeiro Roshan por volta de {t}. Coloca visao la e agrupa."
-  },
-  {
-   "id": "tormentor_window",
-   "at_from": "general:first_tormentor",
-   "offset": -150,
-   "text": "O primeiro Tormentor costuma cair por volta de {t} em partida de alto nivel."
-  },
-  {
    "id": "rune6_pos4",
    "at": 320,
    "roles": [
     4
    ],
-   "text": "As runas de poder comecam as 6:00. Vai pro rio com o seu mid pra ajudar a garantir a runa."
+   "text": "As runas de poder começam às 6:00. Ajude o herói da rota do meio a controlar o rio."
   },
   {
    "id": "rune6_mid",
@@ -344,7 +332,7 @@
    "roles": [
     2
    ],
-   "text": "Primeira runa de poder as 6:00. Chama seu posicao 4 pra vir ajudar a garantir."
+   "text": "Primeira runa de poder às 6:00. Peça ajuda ao suporte da posição 4."
   }
  ]
 }
