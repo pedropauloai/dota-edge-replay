@@ -3,13 +3,13 @@
   "rules": [
     {
       "id": "bounty_start",
-      "text": "Bounty na buzina. A corrida comeca agora — o relogio e o juiz.",
+      "text": "Runa de recompensa no início da partida. Combine com seu time quem vai buscá-la.",
       "first": 0,
       "lead": 30
     },
     {
       "id": "bounty",
-      "text": "Runa de bounty as {at}. Ouro de graca nao se recusa.",
+      "text": "Runa de recompensa às {at}. Aproveite o ouro extra.",
       "first": 240,
       "every": 240,
       "lead": 20,
@@ -21,7 +21,7 @@
     },
     {
       "id": "water",
-      "text": "Runa de agua as {at}. E vida e mana de graca, pega.",
+      "text": "Runa de água às {at}. Aproveite para recuperar vida e mana.",
       "first": 120,
       "every": 120,
       "until": 240,
@@ -32,7 +32,7 @@
     },
     {
       "id": "power_mid",
-      "text": "Runa de poder as {at}. Quem pega a runa de poder dita o ritmo.",
+      "text": "Runa de poder às {at}. Dispute o controle do rio.",
       "first": 360,
       "every": 120,
       "lead": 25,
@@ -42,7 +42,7 @@
     },
     {
       "id": "power_first_lanes",
-      "text": "Primeira runa de poder as 6:00. O mid pode girar — nao morre na lane a toa.",
+      "text": "Primeira runa de poder às 6:00. O inimigo do meio pode sair da rota: jogue com cuidado.",
       "first": 360,
       "lead": 30,
       "roles": [
@@ -54,7 +54,7 @@
     },
     {
       "id": "lotus",
-      "text": "Poco de lotus as {at}. Lotus e cura e ouro — pega antes do inimigo.",
+      "text": "Poço de Lótus às {at}. Pegue o lótus antes do inimigo para recuperar vida e mana.",
       "first": 180,
       "every": 180,
       "until": 1260,
@@ -67,7 +67,7 @@
     },
     {
       "id": "wisdom",
-      "text": "Runa de sabedoria as {at}. Sabedoria e XP de graca — nao deixa pro inimigo.",
+      "text": "Santuário da Sabedoria às {at}. Combine com o time quem garante a experiência.",
       "first": 420,
       "every": 420,
       "lead": 40,
@@ -79,7 +79,7 @@
     },
     {
       "id": "night",
-      "text": "A noite cai as {at}, a visao cai junto. Nao anda no escuro sem visao.",
+      "text": "A noite cai às {at}. Sua visão diminui: evite áreas sem cobertura.",
       "first": 300,
       "every": 600,
       "lead": 15,
@@ -90,7 +90,7 @@
     },
     {
       "id": "stack",
-      "text": "Empilha um campo. Stack e ouro pro seu core — faz no tempo certo.",
+      "text": "Acumule criaturas em um campo para o carregador do seu time.",
       "first": 120,
       "every": 60,
       "until": 900,

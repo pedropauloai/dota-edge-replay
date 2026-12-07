@@ -1,0 +1,30 @@
+{
+  "abilities": {
+    "ancient_apparition_ice_blast_release": "Liberar Explosão de Gelo",
+    "centaur_mount": "Subir na carruagem",
+    "crystal_maiden_freezing_field_stop": "Interromper Campo Congelante",
+    "dawnbreaker_converge": "Convergir",
+    "wisp_tether_break": "Romper Conexão",
+    "kunkka_return": "Retornar",
+    "monkey_king_primal_spring": "Salto Primordial",
+    "monkey_king_untransform": "Desfazer Transformação",
+    "morphling_morph_replicate": "Alternar Morfose",
+    "naga_siren_reel_in": "Puxar a Rede",
+    "naga_siren_song_of_the_siren_cancel": "Interromper Canção da Sereia",
+    "primal_beast_onslaught_release": "Liberar Investida",
+    "ringmaster_tame_the_beasts_crack": "Estalar o Chicote",
+    "shadow_demon_shadow_poison_release": "Liberar Veneno Sombrio",
+    "nevermore_shadowraze2": "Ruína das Sombras",
+    "nevermore_shadowraze3": "Ruína das Sombras",
+    "spectre_reality": "Realidade",
+    "techies_reactive_tazer_stop": "Detonar Taser Reativo",
+    "techies_focused_detonate": "Detonação Concentrada",
+    "templar_assassin_trap": "Detonar Armadilha Psiônica",
+    "tinker_keen_teleport": "Teletransporte dos Keen",
+    "visage_summon_familiars_stone_form": "Forma de Pedra"
+  },
+  "items": {
+    "black_grimoire": "Grimório Negro",
+    "diffusal_blade_2": "Lâmina Difusora (nível 2)"
+  }
+}

@@ -51,13 +51,13 @@ var abilitiesJSON []byte
 //go:embed tips.json
 var tipsJSON []byte
 
-//go:embed profiles.json
+//go:embed profiles.pt-BR.json
 var profilesJSON []byte
 
 //go:embed builds.json
 var buildsJSON []byte
 
-//go:embed guides.json
+//go:embed guides.pt-BR.json
 var guidesJSON []byte
 
 //go:embed draft.json
@@ -175,6 +175,21 @@ func loadHeroes() (map[string]HeroSkills, map[string]Item) {
 	if err := json.Unmarshal(abilitiesJSON, &f); err != nil {
 		log.Fatalf("abilities.json: %v", err)
 	}
+	for id, hero := range f.Heroes {
+		if label := heroLabel(id); label != "" {
+			hero.Name = label
+		}
+		for i := range hero.Skills {
+			hero.Skills[i].Name = cooldownLabel(hero.Skills[i].ID)
+		}
+		f.Heroes[id] = hero
+	}
+	for id, item := range f.Items {
+		if label := itemLabel(id); label != "" {
+			item.Name = label
+		}
+		f.Items[id] = item
+	}
 	return f.Heroes, f.Items
 }
 
@@ -199,7 +214,7 @@ func (s *server) trackables(hero string) []map[string]any {
 	for _, it := range s.carried[hero] {
 		out = append(out, map[string]any{"id": "item_" + it + ":" + hero, "kind": "item", "icon": "item_" + it, "name": s.items[it].Name, "cd": int(s.items[it].CD)})
 	}
-	return append(out, map[string]any{"id": "buyback:" + hero, "kind": "buyback", "name": "Buyback", "cd": buybackCooldown})
+	return append(out, map[string]any{"id": "buyback:" + hero, "kind": "buyback", "name": "Recompra", "cd": buybackCooldown})
 }
 
 // guessRoles gives the five enemies distinct positions, choosing the assignment that best fits how often
@@ -261,7 +276,7 @@ func (s *server) enemyView() []map[string]any {
 func (s *server) globalTimers() []map[string]any {
 	out := []map[string]any{}
 	t := s.engine.EnemyTimers()
-	for _, g := range [][2]string{{"aegis", "Aegis expires"}} {
+	for _, g := range [][2]string{{"aegis", "Fim da Égide do Imortal"}} {
 		if v, ok := t[g[0]]; ok {
 			out = append(out, map[string]any{"id": g[0], "label": g[1], "left": v[0]})
 		}
@@ -285,7 +300,7 @@ func (s *server) start(id string) bool {
 					}
 				}
 			case "buyback":
-				s.engine.Start(id, who+" buyback", cd, 30, who+" has buyback again in 30 seconds", who+" has buyback again")
+				s.engine.Start(id, "Recompra: "+who, cd, 30, who+": recompra disponível em 30 segundos", who+": recompra disponível")
 			default:
 				if id == "item_refresher:"+hero { // Refresher resets that hero's other cooldowns
 					var ids []string
@@ -605,9 +620,9 @@ func (s *server) draftView() map[string]any {
 				worst, worstAdv = p, a
 			}
 		}
-		reason := fmt.Sprintf("%.1f%% win rate, in %.0f%% of games", m.Win*100, m.Pick*100)
+		reason := fmt.Sprintf("%s%% de vitórias · escolha em %.0f%% das partidas", decimalBR(m.Win*100), m.Pick*100)
 		if worstAdv >= 2 {
-			reason = fmt.Sprintf("counters %s by %.1f points; %.1f%% win rate", s.heroes[worst].Name, worstAdv, m.Win*100)
+			reason = fmt.Sprintf("Vantagem de %s p.p. contra %s · %s%% de vitórias", decimalBR(worstAdv), s.heroes[worst].Name, decimalBR(m.Win*100))
 		}
 		bans = append(bans, suggestion{h, name, score, reason})
 		// pick, for the player's position
@@ -624,12 +639,12 @@ func (s *server) draftView() map[string]any {
 		for _, e := range s.enemies {
 			a := d.adv(d.Vs, h, e)
 			score += a
-			edges = append(edges, edge{a, fmt.Sprintf("%+.1f vs %s", a, s.heroes[e].Name)})
+			edges = append(edges, edge{a, fmt.Sprintf("%s p.p. contra %s", signedBR(a), s.heroes[e].Name)})
 		}
 		for _, a := range s.allies {
 			w := d.adv(d.With, h, a)
 			score += 0.5 * w
-			edges = append(edges, edge{0.5 * w, fmt.Sprintf("%+.1f with %s", w, s.heroes[a].Name)})
+			edges = append(edges, edge{0.5 * w, fmt.Sprintf("%s p.p. com %s", signedBR(w), s.heroes[a].Name)})
 		}
 		sort.Slice(edges, func(i, j int) bool { return edges[i].v > edges[j].v })
 		for _, e := range edges[:min(2, len(edges))] {
@@ -637,7 +652,7 @@ func (s *server) draftView() map[string]any {
 				parts = append(parts, e.text)
 			}
 		}
-		parts = append(parts, fmt.Sprintf("%.1f%% win rate", m.Win*100))
+		parts = append(parts, fmt.Sprintf("%s%% de vitórias", decimalBR(m.Win*100)))
 		picks = append(picks, suggestion{h, name, score, strings.Join(parts, ", ")})
 	}
 	phase := strings.TrimPrefix(s.state, "DOTA_GAMERULES_STATE_")
@@ -782,7 +797,7 @@ func (s *server) publish(kind string, v any) {
 
 func (s *server) status() map[string]any {
 	return map[string]any{
-		"clock": s.clock, "state": s.state, "match": s.match, "hero": s.hero, "role": s.cfg.Role, "cooldowns": s.cds, "enemies": s.enemyView(), "timers": s.globalTimers(),
+		"clock": s.clock, "state": s.state, "match": s.match, "hero": s.hero, "heroName": heroLabel(s.hero), "role": s.cfg.Role, "cooldowns": s.cds, "enemies": s.enemyView(), "timers": s.globalTimers(),
 		"settings": map[string]any{"scale": s.cfg.Scale, "opacity": s.cfg.Opacity, "unlock": s.cfg.Unlock, "voice": s.cfg.Voice == nil || *s.cfg.Voice, "feed": s.cfg.Feed == nil || *s.cfg.Feed, "scan": s.cfg.Scan == nil || *s.cfg.Scan, "hotkeys": s.cfg.Hotkeys},
 		"upcoming": s.engine.Upcoming(s.hero, 5, func(cat string) bool { return s.cfg.Level == "notes" || s.allowed(cat) }),
 		"guidance": map[string]any{"level": s.cfg.Level, "cats": s.cfg.Cats, "categories": Categories},
@@ -827,7 +842,7 @@ func (s *server) handle(snap *Snapshot) {
 			if s.cfg.Role != p.Position {
 				s.cfg.Role = p.Position
 				s.saveConfig()
-				s.publish("alert", Alert{ID: "role", Kind: "tip", Clock: s.clock, Text: fmt.Sprintf("Role set to position %d for %s. Change it on the overlay if that is wrong", p.Position, p.Name)})
+				s.publish("alert", Alert{ID: "role", Kind: "tip", Clock: s.clock, Text: fmt.Sprintf("Função %d sugerida para %s. Se necessário, altere nos ajustes do Overlay.", p.Position, p.Name)})
 			}
 		}
 	}
@@ -850,7 +865,7 @@ func (s *server) handle(snap *Snapshot) {
 		next := b["next"].(map[string]any)
 		if key := next["item"].(string); next["need"].(int) == 0 && next["cost"].(int) >= 900 && !s.announced[key] && s.clock > 0 {
 			s.announced[key] = true
-			alerts = append(alerts, Alert{ID: "afford", Kind: "state", Clock: s.clock, Text: "You can afford " + next["name"].(string)})
+			alerts = append(alerts, Alert{ID: "afford", Kind: "state", Clock: s.clock, Text: "Você já tem ouro para comprar: " + next["name"].(string)})
 		}
 	}
 	for _, a := range alerts {
@@ -887,16 +902,16 @@ func (s *server) routes(mux *http.ServeMux) {
 	mux.HandleFunc("/gsi", func(w http.ResponseWriter, r *http.Request) {
 		body, err := io.ReadAll(io.LimitReader(r.Body, 1<<20))
 		if r.Method != http.MethodPost || err != nil {
-			http.Error(w, "bad request", http.StatusBadRequest)
+			http.Error(w, "Solicitação inválida", http.StatusBadRequest)
 			return
 		}
 		var snap Snapshot
 		if err := json.Unmarshal(body, &snap); err != nil {
-			http.Error(w, "bad json", http.StatusBadRequest)
+			http.Error(w, "Dados inválidos", http.StatusBadRequest)
 			return
 		}
 		if snap.Auth == nil || snap.Auth.Token != s.cfg.Token {
-			http.Error(w, "wrong token (run the companion with -install again)", http.StatusForbidden)
+			http.Error(w, "Token inválido. Reabra o Overlay para atualizar a integração.", http.StatusForbidden)
 			return
 		}
 		if s.dump != nil {
@@ -917,7 +932,7 @@ func (s *server) routes(mux *http.ServeMux) {
 		// Same-origin page only: a JSON POST from another site cannot be sent without a CORS preflight.
 		if r.Method != http.MethodPost || r.Header.Get("Content-Type") != "application/json" ||
 			json.NewDecoder(r.Body).Decode(&in) != nil || in.Role < 1 || in.Role > 5 {
-			http.Error(w, "bad request", http.StatusBadRequest)
+			http.Error(w, "Solicitação inválida", http.StatusBadRequest)
 			return
 		}
 		s.mu.Lock()
@@ -928,12 +943,12 @@ func (s *server) routes(mux *http.ServeMux) {
 	})
 	mux.HandleFunc("/api/heroes", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
-		_, _ = w.Write(abilitiesJSON)
+		_ = json.NewEncoder(w).Encode(map[string]any{"heroes": s.heroes, "items": s.items})
 	})
 	// jsonPost decodes a same-origin JSON POST (other sites cannot send one without a CORS preflight).
 	jsonPost := func(w http.ResponseWriter, r *http.Request, v any) bool {
 		if r.Method != http.MethodPost || r.Header.Get("Content-Type") != "application/json" || json.NewDecoder(r.Body).Decode(v) != nil {
-			http.Error(w, "bad request", http.StatusBadRequest)
+			http.Error(w, "Solicitação inválida", http.StatusBadRequest)
 			return false
 		}
 		return true
@@ -996,7 +1011,7 @@ func (s *server) routes(mux *http.ServeMux) {
 			return
 		}
 		if !s.start(in.ID) {
-			http.Error(w, "not one of the picked enemies' buttons", http.StatusNotFound)
+			http.Error(w, "Temporizador indisponível para os inimigos selecionados", http.StatusNotFound)
 		}
 	})
 	// The guides that matter right now: the player's own hero (or intended pick), each enemy, each ally.
@@ -1127,7 +1142,7 @@ func (s *server) routes(mux *http.ServeMux) {
 			} else if validHotkey(action, v) {
 				s.cfg.Hotkeys[action] = v
 			} else {
-				http.Error(w, "hotkey for "+action+" must include Control or Alt, e.g. Control+Alt+R", http.StatusBadRequest)
+				http.Error(w, "O atalho precisa incluir Ctrl ou Alt, como Ctrl+Alt+R", http.StatusBadRequest)
 				return
 			}
 		}
@@ -1146,7 +1161,7 @@ func (s *server) routes(mux *http.ServeMux) {
 		s.mu.Lock()
 		defer s.mu.Unlock()
 		if !contains(s.enemies, in.Hero) || in.Role < 1 || in.Role > 5 {
-			http.Error(w, "unknown hero or role", http.StatusNotFound)
+			http.Error(w, "Herói ou função desconhecidos", http.StatusNotFound)
 			return
 		}
 		s.roles[in.Hero] = in.Role
@@ -1163,7 +1178,7 @@ func (s *server) routes(mux *http.ServeMux) {
 		s.mu.Lock()
 		defer s.mu.Unlock()
 		if _, ok := s.items[in.Item]; !ok || !contains(s.enemies, in.Hero) {
-			http.Error(w, "unknown hero or item", http.StatusNotFound)
+			http.Error(w, "Herói ou item desconhecido", http.StatusNotFound)
 			return
 		}
 		if contains(s.carried[in.Hero], in.Item) {
@@ -1183,7 +1198,7 @@ func (s *server) routes(mux *http.ServeMux) {
 	mux.HandleFunc("/events", func(w http.ResponseWriter, r *http.Request) {
 		fl, ok := w.(http.Flusher)
 		if !ok {
-			http.Error(w, "no streaming", http.StatusInternalServerError)
+			http.Error(w, "Conexão indisponível", http.StatusInternalServerError)
 			return
 		}
 		w.Header().Set("Content-Type", "text/event-stream")
@@ -1296,6 +1311,12 @@ func main() {
 		s.engine.EnemyNames[k] = h.Name
 	}
 	_ = json.Unmarshal(override("builds.json", buildsJSON), &s.builds)
+	for key, item := range s.builds.Items {
+		if label := itemLabel(key); label != "" {
+			item.Name = label
+		}
+		s.builds.Items[key] = item
+	}
 	s.engine.OwnSkip = s.ownNoteDone
 	_ = json.Unmarshal(draftJSON, &s.draft)
 	var gf struct {
@@ -1312,8 +1333,8 @@ func main() {
 		for i, c := range list {
 			// spoken a few minutes before opponents usually have the item, so there is time to save for it
 			s.engine.Counters[hero] = append(s.engine.Counters[hero], Note{At: max(300, c.T-300) + 20*i, Text: fmt.Sprintf(
-				"Against %s, high-level players buy %s %.1f times as often as usual, typically by %s (%d games)",
-				s.heroes[hero].Name, s.builds.Items[c.Item].Name, c.Lift, clockStr(c.T), c.Games)})
+				"Contra %s, jogadores de alto nível compram %s %s vezes mais frequentemente, normalmente até %s (%d partidas)",
+				s.heroes[hero].Name, s.builds.Items[c.Item].Name, decimalBR(c.Lift), clockStr(c.T), c.Games)})
 		}
 	}
 	log.Printf("learned notes for %d heroes from %d analysed replays", len(s.engine.Profiles), s.dataMatches)

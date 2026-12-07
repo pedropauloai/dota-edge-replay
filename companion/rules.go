@@ -180,18 +180,18 @@ type Note struct {
 
 // Categories of alerts and notes. The guidance level chooses which ones are spoken and shown.
 var Categories = [][2]string{
-	{"timers", "Rune, lotus and spawn timers"},
-	{"objectives", "Roshan and Tormentor windows"},
-	{"state", "My status: TP, buyback, detection, wards, lost tower"},
-	{"cooldowns", "My ultimate and Midas ready"},
-	{"own", "My hero: pace, spikes, danger windows, last-hit checks, can afford"},
-	{"enemy_threats", "Enemy threats: level and item spikes, ganks, ultimates, kill windows"},
-	{"enemy_items", "Enemy item timings"},
-	{"enemy_phases", "Enemy fighting and farming phases"},
-	{"enemy_timers", "Enemy cooldown timers I started"},
-	{"allies", "Ally timings"},
-	{"counters", "Counter items"},
-	{"tips", "General tips: night, smoke, stacks, lineup"},
+	{"timers", "Tempos de runas e lótus"},
+	{"objectives", "Tempos de objetivos"},
+	{"state", "Meu estado: teletransporte, recompra, detecção, sentinelas e torres"},
+	{"cooldowns", "Minha habilidade suprema e Mão de Midas disponíveis"},
+	{"own", "Meu herói: ritmo, picos de força, perigo, finalizações e compras"},
+	{"enemy_threats", "Ameaças inimigas: picos de força, emboscadas e habilidades supremas"},
+	{"enemy_items", "Tempos de itens inimigos"},
+	{"enemy_phases", "Fases de luta e farm dos inimigos"},
+	{"enemy_timers", "Recargas inimigas que marquei"},
+	{"allies", "Tempos dos aliados"},
+	{"counters", "Itens para enfrentar o inimigo"},
+	{"tips", "Dicas gerais: noite, fumaça, acúmulo de campos e escalação"},
 }
 
 // Levels are the guidance presets: which categories pop up and are spoken. "custom" uses the player's own choice.
@@ -296,11 +296,6 @@ func (t Tip) matches(e *Engine, hero string) (string, bool) {
 			return "", false
 		}
 		text = strings.ReplaceAll(text, "{enemy}", joinNames(names))
-		if len(names) > 1 { // "Riki and Weaver can go invisible", not "... has / needs"
-			for _, v := range [][2]string{{" has ", " have "}, {" needs ", " need "}, {" relies ", " rely "}, {" takes ", " take "}, {" is ", " are "}} {
-				text = strings.Replace(text, joinNames(names)+v[0], joinNames(names)+v[1], 1)
-			}
-		}
 	}
 	return text, true
 }
@@ -316,9 +311,9 @@ func containsStr(list []string, v string) bool {
 
 func joinNames(n []string) string {
 	if len(n) <= 2 {
-		return strings.Join(n, " and ")
+		return strings.Join(n, " e ")
 	}
-	return strings.Join(n[:len(n)-1], ", ") + " and " + n[len(n)-1]
+	return strings.Join(n[:len(n)-1], ", ") + " e " + n[len(n)-1]
 }
 
 // enemyTimer counts down something the player reported seeing (button, hotkey): an enemy ability,
@@ -363,7 +358,7 @@ func (e *Engine) Cast(k Skill) {
 	if cd > 30 {
 		lead = 15
 	}
-	e.Start(k.ID, k.Name, cd, lead, k.Name+" could be back in 15 seconds", k.Name+" could be ready again")
+	e.Start(k.ID, k.Name, cd, lead, k.Name+" pode voltar em 15 segundos", k.Name+" pode estar disponível")
 }
 
 // Start begins a countdown of `seconds` game seconds; soon is spoken `lead` seconds before the end, done at the end.
@@ -379,9 +374,9 @@ func (e *Engine) Start(id, name string, seconds, lead int, soon, done string) {
 func (e *Engine) RoshanKilled() {
 	cut := min(e.roshKills, 3) * 60
 	e.roshKills++
-	e.Start("aegis", "Aegis", 300, 30, "Aegis expires in 30 seconds", "Aegis has expired")
-	e.Start("rosh_min", "Roshan earliest", 480-cut, 0, "", "Roshan can respawn from now")
-	e.Start("rosh_max", "Roshan latest", 660-cut, 30, "Roshan is up within 30 seconds", "Roshan is up")
+	e.Start("aegis", "Égide do Imortal", 300, 30, "A Égide do Imortal expira em 30 segundos", "A Égide do Imortal expirou")
+	e.Start("rosh_min", "Início da janela do Roshan", 480-cut, 0, "", "Roshan pode renascer a partir de agora")
+	e.Start("rosh_max", "Fim da janela do Roshan", 660-cut, 30, "Roshan reaparece em até 30 segundos", "Roshan reapareceu")
 }
 
 // RoshanUndo cancels the Roshan timers after a mis-click.
@@ -392,7 +387,7 @@ func (e *Engine) RoshanUndo() {
 
 // TormentorKilled starts the 10:00 respawn timer.
 func (e *Engine) TormentorKilled() {
-	e.Start("tormentor", "Tormentor", 600, 30, "Tormentor respawns in 30 seconds", "Tormentor is back")
+	e.Start("tormentor", "Tormentor", 600, 30, "O Atormentador reaparece em 30 segundos", "O Atormentador reapareceu")
 }
 
 // Refreshed clears every running timer of one enemy hero (they used Refresher).
@@ -430,21 +425,6 @@ var bigItems = map[string]bool{
 	"item_tpscroll": true, "item_pipe": true, "item_crimson_guard": true, "item_nullifier": true, "item_abyssal_blade": true, "item_orchid": true, "item_bloodthorn": true,
 }
 
-func pretty(name, hero string) string {
-	if name == "item_tpscroll" {
-		return "TP Scroll"
-	}
-	n := strings.TrimPrefix(name, "item_")
-	if h := strings.TrimPrefix(hero, "npc_dota_hero_"); h != "" {
-		n = strings.TrimPrefix(n, h+"_")
-	}
-	words := strings.Fields(strings.ReplaceAll(n, "_", " "))
-	for i, w := range words {
-		words[i] = strings.ToUpper(w[:1]) + w[1:]
-	}
-	return strings.Join(words, " ")
-}
-
 // Heroes with reliable invisibility: supports are nagged to carry detection against them.
 var invisHeroes = map[string]bool{"riki": true, "bounty_hunter": true, "clinkz": true, "weaver": true, "nyx_assassin": true, "templar_assassin": true}
 
@@ -463,14 +443,10 @@ func Owned(s *Snapshot) map[string]bool {
 
 // Cooldowns lists the player's ultimate and big items, ultimate first, then longest remaining.
 func Cooldowns(s *Snapshot) []Cooldown {
-	hero := ""
-	if s.Hero != nil {
-		hero = s.Hero.Name
-	}
 	out := []Cooldown{}
 	for _, a := range s.Abilities {
 		if a.Ultimate && !a.Passive && a.Level > 0 {
-			out = append(out, Cooldown{a.Name, pretty(a.Name, hero), a.Cooldown, true})
+			out = append(out, Cooldown{a.Name, cooldownLabel(a.Name), a.Cooldown, true})
 		}
 	}
 	for slot, it := range s.Items {
@@ -478,7 +454,7 @@ func Cooldowns(s *Snapshot) []Cooldown {
 			continue
 		}
 		if bigItems[it.Name] && (strings.HasPrefix(slot, "slot") || strings.HasPrefix(slot, "neutral") || strings.HasPrefix(slot, "teleport")) {
-			out = append(out, Cooldown{it.Name, pretty(it.Name, ""), it.Cooldown, false})
+			out = append(out, Cooldown{it.Name, cooldownLabel(it.Name), it.Cooldown, false})
 		}
 	}
 	sort.Slice(out, func(i, j int) bool {
@@ -509,8 +485,8 @@ func (e *Engine) once(key string, clock, again int) bool {
 }
 
 func towerLabel(name string) string {
-	n := strings.NewReplacer("dota_goodguys_", "", "dota_badguys_", "", "tower", "tier ", "_", " ").Replace(name)
-	return strings.TrimSpace(n) + " tower"
+	n := strings.NewReplacer("dota_goodguys_", "", "dota_badguys_", "", "tower", "nível ", "_", " ", "top", "superior", "mid", "do meio", "bot", "inferior").Replace(name)
+	return "torre " + strings.TrimSpace(n)
 }
 
 // Update evaluates one snapshot and returns the alerts to announce, oldest first.
@@ -535,7 +511,7 @@ func (e *Engine) Update(s *Snapshot) []Alert {
 			cat = "timers" // rules.json reminders
 		}
 		if id == "timer_soon" || id == "timer_done" {
-			if strings.Contains(text, "Aegis") || strings.Contains(text, "Roshan") || strings.Contains(text, "Tormentor") {
+			if strings.Contains(text, "Égide do Imortal") || strings.Contains(text, "Roshan") || strings.Contains(text, "Atormentador") {
 				cat = "objectives"
 			}
 		}
@@ -576,11 +552,11 @@ func (e *Engine) Update(s *Snapshot) []Alert {
 			}
 			sort.Strings(lost)
 			for _, name := range lost {
-				tip := "The enemy has more room now, play behind your vision"
+				tip := "O inimigo ganhou espaço. Jogue na área em que seu time tem visão."
 				if support {
-					tip = "Place defensive wards and protect that side of the map"
+					tip = "Coloque sentinelas defensivas e proteja esse lado do mapa."
 				}
-				say("tower_lost", "state", fmt.Sprintf("Lost your %s. %s", towerLabel(name), tip))
+				say("tower_lost", "state", fmt.Sprintf("Sua %s caiu. %s", towerLabel(name), tip))
 			}
 			e.towers = now
 		}
@@ -589,7 +565,7 @@ func (e *Engine) Update(s *Snapshot) []Alert {
 	// no town portal scroll (only when the game reports the TP slot)
 	if tp, ok := s.Items["teleport0"]; ok && clock > 180 && alive && (tp.Name == "empty" || tp.Name == "") {
 		if e.once("no_tp", clock, 150) {
-			say("no_tp", "state", "You have no TP scroll")
+			say("no_tp", "state", "Você está sem Pergaminho de Teletransporte")
 		}
 	}
 
@@ -597,7 +573,7 @@ func (e *Engine) Update(s *Snapshot) []Alert {
 	if s.Map.WardCooldown != nil {
 		cd := *s.Map.WardCooldown
 		if support && e.wardCD > 0 && cd == 0 {
-			say("wards", "state", "Observer ward is back in stock")
+			say("wards", "state", "A Sentinela Observadora está em estoque")
 		}
 		e.wardCD = cd
 	}
@@ -605,7 +581,7 @@ func (e *Engine) Update(s *Snapshot) []Alert {
 	// buyback gold after 25:00
 	if s.Hero != nil && s.Hero.BuybackCost != nil && s.Player != nil && clock >= 1500 && s.Hero.BuybackCooldown == 0 {
 		if short := *s.Hero.BuybackCost - s.Player.Gold; short > 0 && e.once("no_buyback", clock, 240) {
-			say("no_buyback", "state", fmt.Sprintf("No buyback: you are %d gold short", short))
+			say("no_buyback", "state", fmt.Sprintf("Sem recompra: faltam %d de ouro", short))
 		}
 	}
 
@@ -681,11 +657,11 @@ func (e *Engine) Update(s *Snapshot) []Alert {
 		}
 		if support && len(hidden) > 0 && clock >= 480 && alive && !owned["dust"] && !owned["ward_sentry"] && !owned["ward_dispenser"] && !owned["gem"] {
 			if e.once("no_detection", clock, 240) {
-				say("no_detection", "state", "No detection in your inventory, and "+joinNames(hidden)+" can go invisible")
+				say("no_detection", "state", "Você está sem detecção. Heróis que podem ficar invisíveis: "+joinNames(hidden))
 			}
 		}
 		if night && owned["smoke_of_deceit"] && clock >= 300 {
-			tip(fmt.Sprintf("smoke_held@%d", clock/300), "You are holding a Smoke of Deceit. Night is the time to use it")
+			tip(fmt.Sprintf("smoke_held@%d", clock/300), "Você tem uma Fumaça da Enganação. Aproveite a noite para usar.")
 		}
 	}
 	// counter items: what high-level players buy against each enemy
@@ -720,7 +696,7 @@ func (e *Engine) Update(s *Snapshot) []Alert {
 		}
 	}
 	if support && e.FirstSmoke > 60 && clock >= e.FirstSmoke-60 && clock < e.FirstSmoke-40 {
-		tip("first_smoke", fmt.Sprintf("High-level teams use their first smoke around %s. Do you have one ready?", clockStr(e.FirstSmoke)))
+		tip("first_smoke", fmt.Sprintf("Equipes de alto nível usam a primeira fumaça por volta de %s. Você tem uma disponível?", clockStr(e.FirstSmoke)))
 	}
 
 	// losing the lane: far behind the usual last hits for the role at 5:00, or two early deaths
@@ -734,9 +710,9 @@ func (e *Engine) Update(s *Snapshot) []Alert {
 		}
 		if behind {
 			if support {
-				tip("losing_lane", "Your lane is behind. Pull the small camp so the wave comes back to your tower, and stack a camp for your core")
+				tip("losing_lane", "Sua rota está atrás. Puxe o campo pequeno para trazer a onda de volta à torre e acumule um campo para seu carregador.")
 			} else {
-				tip("losing_lane", "You are behind in lane. Let the wave come to your tower and farm there; ask your support to pull, or farm a stacked camp instead of fighting")
+				tip("losing_lane", "Você está atrás na rota. Deixe a onda chegar à sua torre e finalize as criaturas lá. Peça ao suporte para puxar o campo ou farme um campo acumulado em vez de brigar.")
 			}
 		}
 	}
@@ -746,13 +722,13 @@ func (e *Engine) Update(s *Snapshot) []Alert {
 		minute := clock / 60
 		if want := e.Bench[fmt.Sprint(e.Role)][fmt.Sprint(minute)]; want > 0 {
 			lh := *s.Player.LastHits
-			verdict := "on pace with"
+			verdict := "no mesmo ritmo que"
 			if lh*100 < want*85 {
-				verdict = "behind"
+				verdict = "atrás de"
 			} else if lh*100 > want*115 {
-				verdict = "ahead of"
+				verdict = "à frente de"
 			}
-			tip(fmt.Sprintf("lh@%d", minute), fmt.Sprintf("%d last hits at %d minutes: %s high-level players in your role, who average %d", lh, minute, verdict, want))
+			tip(fmt.Sprintf("lh@%d", minute), fmt.Sprintf("%d finalizações aos %d minutos: %s jogadores de alto nível na sua função (média de %d)", lh, minute, verdict, want))
 		}
 	}
 	if len(e.queue) > 0 && clock-e.lastTip >= 12 && len(out) == 0 {
@@ -767,7 +743,7 @@ func (e *Engine) Update(s *Snapshot) []Alert {
 	for _, c := range Cooldowns(s) {
 		now[c.Name] = c.Seconds
 		if prev, seen := e.cds[c.Name]; seen && prev > 0 && c.Seconds == 0 && alive && c.Ult {
-			say("ready", "state", c.Label+" ready")
+			say("ready", "state", c.Label+": disponível")
 		}
 	}
 	e.cds = now
@@ -775,7 +751,7 @@ func (e *Engine) Update(s *Snapshot) []Alert {
 		if e.midasIdle < 0 {
 			e.midasIdle = clock
 		} else if clock-e.midasIdle >= 20 && e.once("midas", clock, 60) {
-			say("midas", "state", "Midas is ready, use it")
+			say("midas", "state", "Sua Mão de Midas está disponível")
 		}
 	} else {
 		e.midasIdle = -1
@@ -783,7 +759,7 @@ func (e *Engine) Update(s *Snapshot) []Alert {
 
 	// death
 	if !alive && e.wasAlive && clock > 0 && s.Hero != nil && s.Hero.RespawnSeconds > 0 {
-		say("death", "state", fmt.Sprintf("Respawn in %d seconds. Check the map and plan your next move", s.Hero.RespawnSeconds))
+		say("death", "state", fmt.Sprintf("Você renasce em %d segundos. Confira o mapa e planeje sua próxima ação.", s.Hero.RespawnSeconds))
 	}
 	e.wasAlive = alive
 	return out

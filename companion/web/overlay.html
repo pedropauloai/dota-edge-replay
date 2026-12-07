@@ -220,25 +220,25 @@
   <div id="panel" class="clickable">
     <h2><span>FORMULADOTA Overlay</span><button id="lock">Pronto</button></h2>
     <label class="fd-level">Orientação <select id="level">
-      <option value="full">Guiado total: todos os lembretes, dicas e notas</option>
-      <option value="some">Alguma orientação: timers, meu status, ameaças inimigas</option>
+      <option value="full">Orientação completa: todos os lembretes, dicas e notas</option>
+      <option value="some">Orientação básica: tempos, meu estado e ameaças inimigas</option>
       <option value="custom">Eu escolho o que quero</option>
-      <option value="notes">Só as notas: silencioso, só a lista do que vem aí</option></select></label>
+      <option value="notes">Só as notas: exibe apenas a lista de próximos lembretes</option></select></label>
     <div id="cats"></div>
     <label>Tamanho <input type="range" id="scale" min="0.6" max="1.8" step="0.05"><span id="scalev"></span></label>
     <label>Opacidade <input type="range" id="opacity" min="0.25" max="1" step="0.05"><span id="opv"></span></label>
     <label class="check"><input type="checkbox" id="unlock"><span>Botões sempre clicáveis (desligado: só com este painel aberto)</span></label>
     <label class="check"><input type="checkbox" id="scanon"><span>Detectar os heróis pela tela quando a partida começar (dá pra corrigir clicando)</span></label>
-    <label class="check"><input type="checkbox" id="feedon"><span>Notas do que vem aí, uma linha cada (canto inferior direito)</span></label>
+    <label class="check"><input type="checkbox" id="feedon"><span>Mostrar próximos lembretes no canto inferior direito</span></label>
     <table id="keys"></table>
     <button id="rebind" style="margin-top:8px;padding:4px 12px;font:inherit;color:#f3efe8;background:#181d24;border:1px solid #2f3843;border-radius:7px;cursor:pointer">Mudar atalhos…</button>
   </div>
   <div id="draft" class="clickable always">
-    <h2><span>Draft <small id="dsub"></small></span><span id="drole"></span></h2>
+    <h2><span>Seleção de heróis <small id="dsub"></small></span><span id="drole"></span></h2>
     <div id="dstep"></div>
     <div id="dtabs"><button data-m="enemy">Escolha inimiga</button><button data-m="ally">Escolha aliada</button><button data-m="ban">Banido</button><button data-m="want">Meu herói</button><button id="dreset">Limpar</button><button id="dguide" style="flex:0 0 58px">Guia</button></div>
     <div id="dgrid"></div>
-    <div class="dcols"><div><h3>Bans sugeridos</h3><div id="sbans"></div></div><div><h3 id="spt">Picks sugeridos</h3><div id="spicks"></div></div></div>
+    <div class="dcols"><div><h3>Vetos sugeridos</h3><div id="sbans"></div></div><div><h3 id="spt">Escolhas sugeridas</h3><div id="spicks"></div></div></div>
   </div>
   <div id="guide" class="clickable">
     <h2><span>Guias de herói <small id="gsub"></small></span><button id="gclose">Fechar</button></h2>
@@ -251,7 +251,7 @@
 
 <section id="demo-ui" aria-label="Simulação do overlay sem Dota 2">
   <header class="demo-bar"><div class="demo-title"><img src="/web/formuladota-mark.png" alt=""><div><strong>FORMULADOTA</strong><small>Overlay · ambiente de demonstração</small></div></div>
-  <div class="demo-actions"><button type="button" id="demo-game" aria-pressed="true">Partida</button><button type="button" id="demo-draft" aria-pressed="false">Draft</button><button type="button" id="demo-settings" aria-pressed="false">Ajustes</button><button type="button" id="demo-play" aria-pressed="false">Rodar relógio</button></div></header>
+  <div class="demo-actions"><button type="button" id="demo-game" aria-pressed="true">Partida</button><button type="button" id="demo-draft" aria-pressed="false">Seleção de heróis</button><button type="button" id="demo-settings" aria-pressed="false">Ajustes</button><button type="button" id="demo-play" aria-pressed="false">Rodar relógio</button></div></header>
   <div class="demo-field" aria-hidden="true">
     <svg viewBox="0 0 1280 720" preserveAspectRatio="xMidYMid slice">
       <defs>
@@ -298,7 +298,7 @@ const draftPortrait = (key, name) => {
 const post = (url, body) => isDemo ? demoPost(url, body) : fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
 const chip = (cls, text, val, img) => { const d = document.createElement("div"), b = document.createElement("b"); d.className = "chip " + cls; d.textContent = text; if (img) d.prepend(img); b.textContent = val; d.append(b); return d; };
 
-const ROLE = { 1: "carry", 2: "mid", 3: "offlane", 4: "suporte 4", 5: "suporte 5" };
+const ROLE = { 1: "carregador", 2: "rota do meio", 3: "rota difícil", 4: "suporte 4", 5: "suporte 5" };
 let heroes = null, itemsData = null, picked = [], menuHero = null;
 async function loadData() { if (!heroes) { const j = await (await fetch("/api/heroes")).json(); heroes = j.heroes; itemsData = j.items; } }
 function renderEnemies(live) {
@@ -422,7 +422,7 @@ let guideData = [], guideIdx = 0;
 const KIND = { playing: "Jogando de", against: "Contra", with: "Com" };
 function drawGuide() {
   const tabs = document.getElementById("gtabs"), lines = document.getElementById("glines"); tabs.innerHTML = ""; lines.innerHTML = "";
-  if (!guideData.length) { lines.innerHTML = "<li>Sem heróis ainda. Escolha seu herói, ou clique nos picks inimigos e aliados no painel de draft.</li>"; return; }
+  if (!guideData.length) { lines.innerHTML = "<li>Sem heróis ainda. Escolha seu herói, ou clique nos picks inimigos e aliados no painel de seleção de heróis.</li>"; return; }
   guideIdx = Math.min(guideIdx, guideData.length - 1);
   guideData.forEach((g, i) => {
     const b = document.createElement("button"); b.className = g.kind + (i === guideIdx ? " on" : ""); b.append(heroIcon(g.hero), `${KIND[g.kind]} ${g.name}`);
@@ -476,19 +476,19 @@ async function renderDraft() {
   const step = draftStep(d), nEnemy = (d.enemies || []).length;
   if (step !== stepSeen) { stepSeen = step; if (step === "ban") draftMode = "ban"; else if (step) draftMode = "enemy"; }   // switch tab once per step
   const head = document.getElementById("dstep"); head.innerHTML = "";
-  const [title, sub] = { ban: ["Passo 1 de 3 · Bans", "Clique nos heróis banidos. Sugestões abaixo."],
+  const [title, sub] = { ban: ["Passo 1 de 3 · Vetos", "Marque os heróis banidos que aparecem no jogo."],
     pick: [`Passo 2 de 3 · Heróis inimigos (${nEnemy}/5)`, "Clique em cada herói inimigo quando aparecer. Use a aba Escolha aliada pro seu time."],
     last: [nEnemy < 5 ? `Passo 3 de 3 · Heróis inimigos (${nEnemy}/5)` : "Passo 3 de 3 · Os cinco inimigos estão aí", canScan() ? "Os heróis são lidos da tela sozinhos. Clique num herói pra corrigir. O overlay trava quando a partida começa." : "O overlay trava sozinho quando a partida começa."] }[step] || [];
   if (title) { const sm = document.createElement("small"); sm.textContent = sub; head.append(title, sm); }
   for (const t of document.querySelectorAll("#dtabs button[data-m]")) t.className = t.dataset.m === draftMode ? "on" : "";
   const cls = {}; for (const h of d.enemies || []) cls[h] = "enemy"; for (const h of d.allies || []) cls[h] = "ally"; for (const h of d.bans || []) cls[h] = "ban"; if (d.want) cls[d.want] = "want";
   for (const b of grid.children) b.className = cls[b.dataset.hero] || "";
-  document.getElementById("dsub").textContent = `All Pick ranqueado · ${(d.matches || 0).toLocaleString("pt-BR")} partidas de alto nível`;
+  document.getElementById("dsub").textContent = `Seleção livre ranqueada · ${(d.matches || 0).toLocaleString("pt-BR")} partidas de alto nível`;
   const role = document.getElementById("drole"); role.innerHTML = ""; role.id = "drole"; role.className = "";
   const wrap = document.createElement("div"); wrap.id = "myrole"; wrap.append("Minha função");
   for (let r = 1; r <= 5; r++) { const b = document.createElement("button"); b.className = st.role === r ? "on" : ""; b.textContent = r; b.title = ROLE[r]; b.onclick = () => post("/api/role", { role: r }); wrap.append(b); }
   role.append(wrap);
-  document.getElementById("spt").textContent = `Picks sugeridos · ${ROLE[st.role]}`;
+  document.getElementById("spt").textContent = `Escolhas sugeridas · ${ROLE[st.role]}`;
   for (const [id, list, mode] of [["sbans", d.suggest.bans, "ban"], ["spicks", d.suggest.picks, "want"]]) {
     const box = document.getElementById(id); box.innerHTML = "";
     for (const x of list.slice(0, 5)) {
@@ -508,8 +508,8 @@ async function renderDraft() {
 const inShell = !!window.overlayShell;
 let interact = !inShell;            // in a plain browser everything is clickable; in the desktop overlay it starts locked
 const KEY_LABELS = [["settings", "Abrir ou fechar este painel (deixa o overlay clicável)"], ["ult", "Inimigo 1–5 usou a ultimate", " + 1 … 5"],
-  ["buyback", "Inimigo 1–5 deu buyback", " + 1 … 5"], ["enemies", "Escolher os heróis inimigos"],
-  ["draft", "Mostrar ou esconder o painel de draft"], ["guide", "Mostrar ou esconder as notas do que vem aí"], ["toggle", "Esconder ou mostrar o overlay"]];
+  ["buyback", "Inimigo 1–5 usou recompra", " + 1 … 5"], ["enemies", "Escolher os heróis inimigos"],
+  ["draft", "Mostrar ou esconder o painel de seleção de heróis"], ["guide", "Mostrar ou esconder as notas do que vem aí"], ["toggle", "Esconder ou mostrar o overlay"]];
 let keysSent = "";
 function applyHotkeys(keys) {
   if (!keys) return;
@@ -575,10 +575,10 @@ function render() {
   const strip = document.getElementById("strip"); strip.innerHTML = "";
   renderEnemies(live);
   if (!live) return;
-  strip.append(fdHeading("FORMULADOTA", "HUD"));
+  strip.append(fdHeading("FORMULADOTA", "PAINEL"));
   if ((st.cooldowns || []).length || st.buyback != null) strip.append(fdLabel("Meu herói"));
   for (const c of (st.cooldowns || []).slice(0, 4)) strip.append(chip((c.ult ? "ult " : "") + (c.seconds ? "" : "ready"), c.label, c.seconds ? fmt(c.seconds) : "pronto", skillIcon(c.name)));
-  if (st.buyback != null) strip.append(chip(st.buyback <= 0 ? "ready" : "soon", "Buyback", st.buyback <= 0 ? "pronto" : st.buyback + " faltando"));
+  if (st.buyback != null) strip.append(chip(st.buyback <= 0 ? "ready" : "soon", "Recompra", st.buyback <= 0 ? "pronto" : st.buyback + " faltando"));
   const feed = document.getElementById("feed"); feed.innerHTML = "";
   if (!st.settings || st.settings.feed !== false) for (const u of st.upcoming || []) {
     const d = document.createElement("div"), b = document.createElement("b"); d.className = "fline " + u.kind + (u.said ? " now" : "");
@@ -587,7 +587,7 @@ function render() {
   if ((st.timers || []).length) strip.append(fdLabel("Objetivos"));
   for (const g of st.timers || []) strip.append(chip(g.left <= 30 ? "soon" : "", g.label, fmt(g.left)));
   if (st.build && st.build.items.length) {     // usual build for this hero and role; the next item shows the gold still needed
-    const row = document.createElement("div"); row.id = "build"; row.title = `Build usual em ${st.build.games} partidas de alto nível`;
+    const row = document.createElement("div"); row.id = "build"; row.title = `Itens mais usados em ${st.build.games} partidas de alto nível`;
     for (const it of st.build.items) {
       const d = document.createElement("div"), isNext = st.build.next && st.build.next.item === it.item;
       d.className = "bitem" + (it.done ? " done" : "") + (isNext ? " next" : ""); d.append(skillIcon("item_" + it.item));
@@ -625,28 +625,28 @@ function startDemo() {
   document.body.classList.add("fd-demo");
   const byId = (id) => document.getElementById(id);
   let screen = "game", playing = false, clock = 762;
-  heroes = Object.fromEntries(Object.entries({ tinker:"Tinker",axe:"Axe",puck:"Puck",juggernaut:"Juggernaut",lina:"Lina",crystal_maiden:"Crystal Maiden",lion:"Lion",earthshaker:"Earthshaker",phantom_assassin:"Phantom Assassin",jakiro:"Jakiro",rubick:"Rubick",centaur:"Centaur" }).map(([k,name]) => [k,{name}]));
-  itemsData = { black_king_bar:{name:"BKB",cd:90}, blink:{name:"Blink",cd:15} };
+  heroes = Object.fromEntries(Object.entries({ tinker:"Tinker",axe:"Axe",puck:"Puck",juggernaut:"Juggernaut",lina:"Lina",crystal_maiden:"Crystal Maiden",lion:"Lion",earthshaker:"Earthshaker",phantom_assassin:"Phantom Assassin",jakiro:"Jakiro",rubick:"Rubick",centaur:"Centaur Warrunner" }).map(([k,name]) => [k,{name}]));
+  itemsData = { black_king_bar:{name:"Bastão Preto da Realeza",cd:90}, blink:{name:"Adaga de Translocação",cd:15} };
   const sk = (id,name,icon,cd,left,kind="ult") => ({id,name,icon,cd,left,total:cd,kind});
   st = { clock, role:2, connected:true, state:"IN_PROGRESS", cooldowns:[], enemies:[
-    {hero:"axe",name:"Axe",role:3,skills:[sk("axe","Culling Blade","axe_culling_blade",75,28),sk("bkb","BKB","item_black_king_bar",90,0,"item")]},
-    {hero:"puck",name:"Puck",role:2,skills:[sk("puck","Dream Coil","puck_dream_coil",75,12)]},
-    {hero:"juggernaut",name:"Juggernaut",role:1,skills:[sk("jug","Omnislash","juggernaut_omni_slash",120,70)]},
-    {hero:"lion",name:"Lion",role:4,skills:[sk("lion","Finger of Death","lion_finger_of_death",100,0)]}
+    {hero:"axe",name:"Axe",role:3,skills:[sk("axe","Lâmina de Abate","axe_culling_blade",75,28),sk("bkb","Bastão Preto da Realeza","item_black_king_bar",90,0,"item")]},
+    {hero:"puck",name:"Puck",role:2,skills:[sk("puck","Espiral dos Sonhos","puck_dream_coil",75,12)]},
+    {hero:"juggernaut",name:"Juggernaut",role:1,skills:[sk("jug","Onitalho","juggernaut_omni_slash",120,70)]},
+    {hero:"lion",name:"Lion",role:4,skills:[sk("lion","Dedo da Morte","lion_finger_of_death",100,0)]}
   ], settings:{ voice:false, scan:false, feed:true, scale:1, opacity:1 },
   draft:{ active:false,phase:"HERO_SELECTION",elapsed:20,enemies:["axe","puck"],allies:["jakiro"],bans:["lina"],want:"tinker",suggest:{
     bans:[{hero:"lina",name:"Lina",reason:"Exemplo de opção a remover da partida"}],
-    picks:[{hero:"tinker",name:"Tinker",reason:"Exemplo de pick para a rota do meio"},{hero:"earthshaker",name:"Earthshaker",reason:"Exemplo de controle em área"}]} } };
-  demoGuide = [{kind:"playing",hero:"tinker",name:"Tinker",role:2,lines:["Rota: olhe o relógio antes de sair da linha.", "Próxima janela: rune aos 14:00."]}];
+    picks:[{hero:"tinker",name:"Tinker",reason:"Exemplo de escolha para a rota do meio"},{hero:"earthshaker",name:"Earthshaker",reason:"Exemplo de controle em área"}]} } };
+  demoGuide = [{kind:"playing",hero:"tinker",name:"Tinker",role:2,lines:["Rota: olhe o relógio antes de sair da linha.", "Próxima runa de poder às 14:00."]}];
   const paint = () => {
     const elapsed = clock - 762;
     st.clock = clock;
     st.state = screen === "game" ? "IN_PROGRESS" : "HERO_SELECTION";
     st.draft.active = screen === "draft";
     st.cooldowns = [{ name:"tinker_rearm",label:"Rearmar",ult:true,seconds:Math.max(0,12-elapsed) }, {name:"item_blink",label:"Adaga de Translocação",seconds:0}];
-    st.upcoming = [{kind:"own",t:840,short:"Runa de poder"},{kind:"ally",t:900,short:"Prepare a próxima janela de farm"}].filter(u => u.t >= clock);
-    byId("demo-clock").textContent = screen === "game" ? fmt(clock) : "ALL PICK";
-    byId("demo-stage").textContent = screen === "game" ? "Partida simulada" : "Draft simulado";
+    st.upcoming = [{kind:"own",t:840,short:"Runa de poder"},{kind:"ally",t:900,short:"Prepare-se para o próximo momento de acumular ouro"}].filter(u => u.t >= clock);
+    byId("demo-clock").textContent = screen === "game" ? fmt(clock) : "SELEÇÃO LIVRE";
+    byId("demo-stage").textContent = screen === "game" ? "Partida simulada" : "Seleção simulada";
     byId("demo-game").setAttribute("aria-pressed",screen === "game");
     byId("demo-draft").setAttribute("aria-pressed",screen === "draft");
     render();
@@ -674,10 +674,10 @@ function startDemo() {
   byId("demo-settings").onclick = () => setPanel(!document.body.classList.contains("fd-settings"));
   byId("lock").onclick = () => setPanel(false);
   byId("rebind").hidden = true;
-  byId("demo-game").onclick = () => { screen="game"; byId("guide").classList.remove("open"); closeItemMenu(); paint(); show("Runa de poder em 14:00 · veja o relógio."); };
+  byId("demo-game").onclick = () => { screen="game"; byId("guide").classList.remove("open"); closeItemMenu(); paint(); show("Runa de poder às 14:00. Confira o relógio."); };
   byId("demo-draft").onclick = () => { screen="draft"; byId("guide").classList.remove("open"); closeItemMenu(); paint(); };
   byId("demo-play").onclick = () => { playing=!playing; byId("demo-play").setAttribute("aria-pressed",playing); byId("demo-play").textContent=playing?"Pausar relógio":"Rodar relógio"; };
-  paint(); show("Runa de poder em 14:00 · veja o relógio.");
+  paint(); show("Runa de poder às 14:00. Confira o relógio.");
   setInterval(() => { if (playing && screen === "game") { clock++; for (const e of st.enemies) for (const k of e.skills) if (k.left>0) k.left--; paint(); } },1000);
 }
 

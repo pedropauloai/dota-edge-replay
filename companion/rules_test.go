@@ -112,12 +112,12 @@ func TestCooldownsAndReadyAlert(t *testing.T) {
 		return s
 	}
 	cds := Cooldowns(mk(600, 80, 30))
-	if len(cds) != 2 || cds[0].Label != "Ravage" || !cds[0].Ult || cds[0].Seconds != 80 || cds[1].Label != "Black King Bar" {
+	if len(cds) != 2 || cds[0].Label != "Devastar" || !cds[0].Ult || cds[0].Seconds != 80 || cds[1].Label != "Bastão Preto da Realeza" {
 		t.Fatalf("cooldowns = %+v", cds)
 	}
 	e.Update(mk(600, 2, 30))
 	got := e.Update(mk(602, 0, 28))
-	if len(got) != 1 || got[0].Text != "Ravage ready" {
+	if len(got) != 1 || got[0].Text != "Devastar: disponível" {
 		t.Fatalf("got %+v", got)
 	}
 	if got := e.Update(mk(603, 0, 27)); len(got) != 0 {
@@ -142,7 +142,7 @@ func TestEnemyTimer(t *testing.T) {
 			texts = append(texts, a.Text)
 		}
 	}
-	if len(texts) != 2 || texts[0] != "Black Hole could be back in 15 seconds" || texts[1] != "Black Hole could be ready again" {
+	if len(texts) != 2 || texts[0] != "Black Hole pode voltar em 15 segundos" || texts[1] != "Black Hole pode estar disponível" {
 		t.Fatalf("got %v", texts)
 	}
 	if len(e.EnemyTimers()) != 0 {
@@ -162,8 +162,8 @@ func TestRoshanAndRefresher(t *testing.T) {
 			texts = append(texts, clockStr(c)+" "+a.Text)
 		}
 	}
-	want := []string{"24:30 Aegis expires in 30 seconds", "25:00 Aegis has expired", "28:00 Roshan can respawn from now",
-		"30:30 Roshan is up within 30 seconds", "31:00 Roshan is up"}
+	want := []string{"24:30 A Égide do Imortal expira em 30 segundos", "25:00 A Égide do Imortal expirou", "28:00 Roshan pode renascer a partir de agora",
+		"30:30 Roshan reaparece em até 30 segundos", "31:00 Roshan reapareceu"}
 	if fmt.Sprint(texts) != fmt.Sprint(want) {
 		t.Fatalf("got %v", texts)
 	}
@@ -203,8 +203,8 @@ func TestTipsFollowLineupNightAndBenchmarks(t *testing.T) {
 			texts = append(texts, clockStr(c)+" "+a.Text)
 		}
 	}
-	want := []string{"0:00 Riki and Weaver can go invisible", "4:30 Night Stalker soon", "5:00 Smoke up",
-		"5:12 30 last hits at 5 minutes: ahead of high-level players in your role, who average 23"}
+	want := []string{"0:00 Riki e Weaver can go invisible", "4:30 Night Stalker soon", "5:00 Smoke up",
+		"5:12 30 finalizações aos 5 minutos: à frente de jogadores de alto nível na sua função (média de 23)"}
 	if fmt.Sprint(texts) != fmt.Sprint(want) {
 		t.Fatalf("got %q", texts)
 	}
@@ -225,7 +225,7 @@ func TestLearnedNotes(t *testing.T) {
 		}
 	}
 	want := []string{"10:00 Anti-Mage mostly farms between 10 and 15 minutes", "10:30 High-level Crystal Maiden players have Glimmer Cape by 13:00",
-		"10:42 High-level teams use their first smoke around 11:40. Do you have one ready?"}
+		"10:42 Equipes de alto nível usam a primeira fumaça por volta de 11:40. Você tem uma disponível?"}
 	if fmt.Sprint(texts) != fmt.Sprint(want) {
 		t.Fatalf("got %q", texts)
 	}
@@ -269,7 +269,7 @@ func TestUtilitiesAndCounters(t *testing.T) {
 			}
 		}
 	}
-	want := []string{"8:00 No detection in your inventory, and Riki can go invisible", "9:00 Against Riki, buy Force Staff"}
+	want := []string{"8:00 Você está sem detecção. Heróis que podem ficar invisíveis: Riki", "9:00 Against Riki, buy Force Staff"}
 	if fmt.Sprint(texts) != fmt.Sprint(want) {
 		t.Fatalf("got %q", texts)
 	}
@@ -292,14 +292,14 @@ func TestLosingLaneAdvice(t *testing.T) {
 		}
 		return
 	}
-	if got := run(1, 9, 0); len(got) == 0 || !strings.HasPrefix(got[0], "You are behind in lane") {
+	if got := run(1, 9, 0); len(got) == 0 || !strings.HasPrefix(got[0], "Você está atrás na rota") {
 		t.Fatalf("carry far behind: %q", got)
 	}
-	if got := run(5, 0, 2); len(got) != 1 || !strings.HasPrefix(got[0], "Your lane is behind") {
+	if got := run(5, 0, 2); len(got) != 1 || !strings.HasPrefix(got[0], "Sua rota está atrás") {
 		t.Fatalf("support with two deaths: %q", got)
 	}
 	for _, a := range run(1, 21, 0) {
-		if strings.Contains(a, "behind in lane") {
+		if strings.Contains(a, "atrás na rota") {
 			t.Fatalf("on-pace carry got lane advice: %q", a)
 		}
 	}
