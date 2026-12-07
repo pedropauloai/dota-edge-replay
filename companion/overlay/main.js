@@ -8,7 +8,7 @@
 //  - It cannot be closed by accident: closing is refused except through Quit in the tray menu.
 //  - The only thing it ever reads besides the companion is a screenshot of the top bar, to recognise the hero portraits.
 //  - If the companion process, the page or the renderer dies, it is restarted; the window stays on top.
-const { app, BrowserWindow, Tray, Menu, globalShortcut, ipcMain, nativeImage, screen, shell, desktopCapturer, safeStorage } = require("electron");
+const { app, dialog, BrowserWindow, Tray, Menu, globalShortcut, ipcMain, nativeImage, screen, shell, desktopCapturer, safeStorage, session } = require("electron");
 const fs = require("node:fs");
 const scan = require("./scan");
 const { spawn } = require("node:child_process");
@@ -16,6 +16,12 @@ const path = require("node:path");
 const http = require("node:http");
 const { pathToFileURL } = require("node:url");
 const { createAPI, createStorage, createSession } = require("./license");
+
+const { createUpdater, updateRequestAllowed } = require("./overlay-updater");
+const { overlayUpdatePublisher } = require("./package.json");
+app.setName("FORMULADOTA Overlay"); // same Roaming profile and DPAPI binding as the portable 0.2.1
+app.setAppUserModelId("br.com.formuladota.overlay");
+let releaseUpdater, updateInterval, firstUpdateCheck;
 
 const PORT = 4700;
 const URL = `http://127.0.0.1:${PORT}`;
@@ -44,6 +50,7 @@ function createLicenseWindow() {
 }
 
 function disableRuntime() {
+  clearTimeout(firstUpdateCheck); releaseUpdater?.pause();
   activeRuntime = null;
   globalShortcut.unregisterAll();
   const child = companion; companion = null;
@@ -57,6 +64,10 @@ function disableRuntime() {
 function beginRuntime(token) {
   const run = { token, restarts: 0 };
   activeRuntime = run;
+  if (releaseUpdater) {
+    releaseUpdater.activate(token);
+    firstUpdateCheck = setTimeout(releaseUpdater.check, 3500);
+  }
   launch(run);
 }
 
@@ -155,10 +166,34 @@ function toggle() {
   tray.setContextMenu(menu());
 }
 
+async function installUpdate() {
+  const result = await releaseUpdater.install();
+  if (result === "accepted") return;
+  const messages = {
+    "in-match": "Feche o Dota 2 antes de instalar. Nenhuma partida será interrompida pelo Overlay.",
+    inactive: "Não foi possível confirmar seu Battle Pass ativo. Verifique sua assinatura e tente novamente.",
+    unavailable: "Não foi possível verificar o instalador. Nenhuma atualização foi aplicada.",
+  };
+  if (!quitting) await dialog.showMessageBox({ type: "info", title: "Atualização do FORMULADOTA Overlay", message: messages[result] });
+}
+
+function updateMenu() {
+  if (!releaseUpdater) return [];
+  const { status, version } = releaseUpdater.state();
+  const disabled = !activeRuntime || status === "checking" || status === "downloading";
+  if (status === "ready") return [{ label: "Instalar atualização " + version + " (feche o Dota 2)", enabled: !disabled, click: installUpdate }];
+  const labels = {
+    idle: "Verificar atualização", checking: "Verificando atualização…", downloading: "Baixando atualização…",
+    unavailable: "Atualização indisponível · tentar de novo", current: "Versão atual · verificar de novo",
+  };
+  return [{ label: labels[status], enabled: !disabled, click: releaseUpdater.check }];
+}
+
 function menu() {
   const enabled = Boolean(activeRuntime && win && !win.isDestroyed());
   return Menu.buildFromTemplate([
     { label: "Ativação do Battle Pass", click: createLicenseWindow },
+    ...updateMenu(),
     { type: "separator" },
     { label: (interact ? "Fechar" : "Abrir") + " ajustes do overlay (Ctrl+Alt+Espaço)", enabled, click: () => setInteract(!interact) },
     { label: visible ? "Ocultar overlay (Ctrl+Shift+O)" : "Mostrar overlay (Ctrl+Shift+O)", enabled, click: toggle },
@@ -242,9 +277,23 @@ else app.whenReady().then(async () => {
   // Some games re-assert their own topmost state; put the overlay back on top regularly.
   setInterval(() => { if (win && !win.isDestroyed() && visible) win.setAlwaysOnTop(true, "screen-saver"); }, 5000);
 
+  const licenseAPI = createAPI();
+  if (app.isPackaged && process.platform === "win32" && overlayUpdatePublisher) {
+    const { autoUpdater } = require("electron-updater");
+    // electron-updater 6 uses this dedicated partition. Block off-scope requests/redirects
+    // before Chromium can send the device credential.
+    session.fromPartition("electron-updater", { cache: false }).webRequest.onBeforeRequest(
+      ({ url, method }, done) => done({ cancel: !updateRequestAllowed(url, method) }),
+    );
+    releaseUpdater = createUpdater({
+      updater: autoUpdater, publisher: overlayUpdatePublisher, checkLicense: licenseAPI.check,
+      onState: () => tray.setContextMenu(menu()),
+    });
+    if (releaseUpdater) updateInterval = setInterval(releaseUpdater.check, 30 * 60 * 1000);
+  }
   let last = "checking";
   licenseSession = createSession({
-    api: createAPI(), storage: createStorage(app.getPath("userData"), safeStorage),
+    api: licenseAPI, storage: createStorage(app.getPath("userData"), safeStorage),
     enable: beginRuntime, disable: disableRuntime,
     setStatus: (state) => {
       if (state.status === "active" && last !== "active" && licenseWindow && !licenseWindow.isDestroyed()) licenseWindow.close();
@@ -269,4 +318,4 @@ else app.whenReady().then(async () => {
 app.on("second-instance", () => { if (app.isReady() && tray) createLicenseWindow(); });
 app.on("window-all-closed", () => {});       // keep running in the tray
 app.on("before-quit", () => { quitting = true; });
-app.on("will-quit", () => { if (licenseSession) licenseSession.dispose(); else disableRuntime(); });
+app.on("will-quit", () => { clearInterval(updateInterval); if (licenseSession) licenseSession.dispose(); else disableRuntime(); });
