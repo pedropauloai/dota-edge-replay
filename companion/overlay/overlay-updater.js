@@ -139,7 +139,11 @@ function createUpdater({ updater, publisher, publicKey, checkLicense, onState, o
       if (await checkLicense(credential) !== "active" || !current(id)) return "inactive";
       if (!await outsideMatch() || !current(id)) return "in-match";
       if (updater.installerPath !== chosen.file || !await trusted(chosen.file, chosen) ||
-          !await hashMatches(chosen.file, chosen.hash) || !current(id)) return "unavailable";
+          !await hashMatches(chosen.file, chosen.hash)) {
+        if (current(id)) { candidate = undefined; set("unavailable"); }
+        return "unavailable";
+      }
+      if (!current(id)) return "unavailable";
       if (!await outsideMatch() || !current(id)) return "in-match";
       updater.quitAndInstall(false, false); // explicit only; no forced restart
       return "accepted";
