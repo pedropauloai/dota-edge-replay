@@ -147,6 +147,7 @@ type server struct {
 	want        string    // the hero the player intends to pick
 	draftOpen   bool      // draft panel forced open with the hotkey
 	draftSince  time.Time // when hero selection began
+	feedLive    bool      // the game was talking at the last checkFeed
 	guides      map[string]Guide
 	match       string
 	subs        map[chan []byte]bool
@@ -166,6 +167,9 @@ type Item struct {
 }
 
 const buybackCooldown = 480
+
+// feedTimeout is how long the game may stay silent before it counts as closed: its heartbeat comes every 10 seconds.
+const feedTimeout = 30 * time.Second
 
 func loadHeroes() (map[string]HeroSkills, map[string]Item) {
 	var f struct {
@@ -462,19 +466,32 @@ func (b Builds) otherBoots(owned map[string]bool, item string) bool {
 	return false
 }
 
+// ownNotePattern reads the item out of a pace note, as profiles.pt-BR.json writes it.
+var ownNotePattern = regexp.MustCompile(`^Você: a meta habitual é ter (.+) até \d+:\d\d$`)
+
+// itemsNamed returns the keys of the items shown with that name (the five Dagon levels share one).
+func (s *server) itemsNamed(name string) (keys []string) {
+	for key, it := range s.builds.Items {
+		if it.Name == name {
+			keys = append(keys, key)
+		}
+	}
+	return keys
+}
+
 // ownNoteDone reports whether a pace note for the player's own item no longer applies:
 // the item is already bought, or it is a pair of boots and the player chose another pair.
 func (s *server) ownNoteDone(n Note) bool {
 	if n.Kind != "own_item" || s.owned == nil {
 		return false
 	}
-	label, _, ok := strings.Cut(strings.TrimPrefix(n.Short, "You: "), " by ")
-	if !ok {
+	m := ownNotePattern.FindStringSubmatch(n.Short)
+	if m == nil {
 		return false
 	}
-	for key, it := range s.builds.Items {
-		if it.Name == label {
-			return s.builds.has(s.owned, key) || s.builds.otherBoots(s.owned, key)
+	for _, key := range s.itemsNamed(m[1]) {
+		if s.builds.has(s.owned, key) || s.builds.otherBoots(s.owned, key) {
+			return true
 		}
 	}
 	return false
@@ -714,6 +731,9 @@ func loadBench() map[string]map[string]int {
 
 // ---- Dota folder and config file ----
 
+// steamFromRegistry is where Windows says Steam is installed (see steam_windows.go); empty elsewhere.
+var steamFromRegistry = func() string { return "" }
+
 func dotaCfgDirs(custom string) []string {
 	const tail = "steamapps/common/dota 2 beta/game/dota/cfg"
 	if custom != "" {
@@ -725,6 +745,9 @@ func dotaCfgDirs(custom string) []string {
 		`C:\Program Files (x86)\Steam`, `C:\Program Files\Steam`,
 		filepath.Join(home, "Library/Application Support/Steam"),
 		filepath.Join(home, ".steam/steam"), filepath.Join(home, ".local/share/Steam"),
+	}
+	if root := steamFromRegistry(); root != "" { // Steam installed on another disk
+		steam = append([]string{root}, steam...)
 	}
 	// other Steam libraries are listed in libraryfolders.vdf
 	re := regexp.MustCompile(`"path"\s+"([^"]+)"`)
@@ -768,17 +791,30 @@ func gsiFile(port int, token string) string {
 `, port, token)
 }
 
-// install writes the config file and returns where it went.
+// install writes the config file into every Dota folder found and returns the first one. Moving the game to another
+// disk leaves the old folder behind, so stopping at the first could miss the one that runs.
 func install(custom string, port int, token string) (string, error) {
+	written, failed := "", error(nil)
 	for _, dir := range dotaCfgDirs(custom) {
 		if st, err := os.Stat(dir); err != nil || !st.IsDir() || filepath.Base(dir) != "cfg" {
 			continue
 		}
 		target := filepath.Join(dir, "gamestate_integration", "gamestate_integration_dotaedge.cfg")
-		if err := os.MkdirAll(filepath.Dir(target), 0o755); err != nil {
-			return "", err
+		err := os.MkdirAll(filepath.Dir(target), 0o755)
+		if err == nil {
+			err = os.WriteFile(target, []byte(gsiFile(port, token)), 0o644)
 		}
-		return target, os.WriteFile(target, []byte(gsiFile(port, token)), 0o644)
+		if err != nil {
+			failed = err
+		} else if written == "" {
+			written = target
+		}
+	}
+	if written != "" {
+		return written, nil
+	}
+	if failed != nil {
+		return "", failed
 	}
 	return "", fmt.Errorf("could not find the Dota 2 folder; run again with -dota \"<path to 'dota 2 beta'>\"")
 }
@@ -803,8 +839,21 @@ func (s *server) status() map[string]any {
 		"guidance": map[string]any{"level": s.cfg.Level, "cats": s.cfg.Cats, "categories": Categories},
 		"build":    s.buildView(), "buyback": s.buyback, "draft": s.draftView(),
 		"data":      map[string]int{"heroes": len(s.engine.Profiles), "matches": s.dataMatches},
-		"connected": time.Since(s.lastSeen) < 30*time.Second,
+		"connected": time.Since(s.lastSeen) < feedTimeout,
 	}
+}
+
+// checkFeed tells the page, once, that the game stopped talking (closed or crashed). No snapshot comes after that,
+// so nothing else would take the overlay off the desktop.
+func (s *server) checkFeed(now time.Time) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	live := now.Sub(s.lastSeen) < feedTimeout
+	if s.feedLive && !live {
+		s.state = "waiting"
+		s.publish("status", s.status())
+	}
+	s.feedLive = live
 }
 
 func (s *server) handle(snap *Snapshot) {
@@ -1286,14 +1335,15 @@ func main() {
 		}
 		token, err := readOverlayToken(os.Stdin)
 		client := overlayLicenseClient()
-		if err != nil || !isOverlayActive(client, overlayLicenseCheckURL, token) {
+		if err != nil || checkOverlay(client, overlayLicenseCheckURL, token) != overlayActive {
 			log.Fatal("Battle Pass não verificado.")
 		}
 		go func() {
+			gate := overlayGate{confirmed: time.Now()}
 			ticker := time.NewTicker(overlayLicenseInterval)
 			defer ticker.Stop()
 			for range ticker.C {
-				if !isOverlayActive(client, overlayLicenseCheckURL, token) {
+				if !gate.keep(checkOverlay(client, overlayLicenseCheckURL, token), time.Now()) {
 					log.Fatal("Verificação do Battle Pass interrompida.")
 				}
 			}
@@ -1342,6 +1392,9 @@ func main() {
 
 	if path, err := install(*dota, *port, cfg.Token); err != nil {
 		log.Printf("Dota config not installed: %v", err)
+		if *overlayReady { // without this file the game never talks to the overlay: the app tells the player
+			fmt.Fprintln(os.Stdout, "FORMULADOTA_OVERLAY_NO_DOTA")
+		}
 		if *doInstall {
 			os.Exit(1)
 		}
@@ -1381,5 +1434,10 @@ func main() {
 	if *overlayReady {
 		fmt.Fprintln(os.Stdout, "FORMULADOTA_OVERLAY_READY")
 	}
+	go func() {
+		for range time.Tick(5 * time.Second) {
+			s.checkFeed(time.Now())
+		}
+	}()
 	log.Fatal(http.Serve(listener, mux))
 }

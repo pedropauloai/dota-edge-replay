@@ -73,8 +73,39 @@ test("unknown check result or offline server never enables overlay", async () =>
   await session.init();
   assert.equal(final.status,"offline");
   assert.equal(enables,0);
+  session.dispose();
   const api=createAPI(async()=>new Response("{}"));
   await assert.rejects(api.check(token));
+});
+
+test("site fora do ar no meio da partida: o overlay continua, e uma recusa desliga na hora", async () => {
+  const HORA=60*60000, effects=[], states=[];
+  let now=0, next=null, answer="active";
+  const session=createSession({
+    api:{ check:async()=>{ if(answer==="fora") throw Error("503"); return answer; } },
+    storage:{ read:async()=>token, clear:async()=>{} },
+    setStatus:(s)=>states.push(s.status), enable:()=>effects.push("liga"), disable:()=>effects.push("desliga"),
+    now:()=>now, later:(fn,ms)=>{next={fn,at:now+ms};return next;}, cancel:(t)=>{if(t&&t===next) next=null;},
+  });
+  const passa=async(ate)=>{ while(next&&next.at<=ate){ const t=next; next=null; now=t.at; await t.fn(); } now=ate; };
+  await session.init();
+  answer="fora"; await passa(HORA-60000);
+  assert.deepEqual(effects,["liga"]);                 // 59 minutos sem o site: nada muda para quem joga
+  assert.equal(session.state().status,"active");
+  answer="active"; await passa(HORA+60000);
+  answer="fora"; await passa(2*HORA);
+  assert.deepEqual(effects,["liga"]);                 // cada resposta boa renova o prazo
+  await passa(3*HORA);
+  assert.deepEqual(effects,["liga","desliga"].concat(effects.slice(2)));
+  assert.equal(session.state().status,"offline");
+  assert.equal(effects.filter(e=>e==="liga").length,1);
+  answer="active"; await passa(3*HORA+60000);
+  assert.equal(session.state().status,"active");      // o site voltou: o overlay volta sozinho
+  assert.equal(effects.at(-1),"liga");
+  answer="invalid"; await passa(3*HORA+120000);
+  assert.equal(effects.at(-1),"desliga");             // outro computador ativado: desliga na primeira resposta
+  assert.equal(session.state().status,"unpaired");
+  assert.equal(next,null);
 });
 
 test("storage calls safeStorage and fails closed if encryption is unavailable", async () => {

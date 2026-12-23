@@ -29,28 +29,66 @@ func readOverlayToken(stdin io.Reader) (string, error) {
 	return s.Text(), nil
 }
 
-func isOverlayActive(client *http.Client, endpoint, token string) bool {
-	if !overlayTokenPattern.MatchString(token) {
+// overlayStatus is what one check says about the subscription.
+type overlayStatus int
+
+const (
+	overlayUnknown overlayStatus = iota // the site did not answer: that says nothing about the subscription
+	overlayActive
+	overlayDenied // expired, cancelled, or another computer was activated
+)
+
+// overlayGrace is how long a subscription the site already confirmed outlives a silent site: about one match, so an
+// outage never takes the overlay down in the middle of it. Opening the overlay still needs an answer.
+const overlayGrace = time.Hour
+
+// overlayGate remembers when the site last confirmed the subscription.
+type overlayGate struct{ confirmed time.Time }
+
+// keep reports whether the program goes on after one more check.
+func (g *overlayGate) keep(status overlayStatus, now time.Time) bool {
+	switch status {
+	case overlayActive:
+		g.confirmed = now
+		return true
+	case overlayDenied:
 		return false
+	}
+	return now.Sub(g.confirmed) < overlayGrace
+}
+
+func checkOverlay(client *http.Client, endpoint, token string) overlayStatus {
+	if !overlayTokenPattern.MatchString(token) {
+		return overlayDenied
 	}
 	req, err := http.NewRequest(http.MethodPost, endpoint, bytes.NewBufferString("{}"))
 	if err != nil {
-		return false
+		return overlayUnknown
 	}
 	req.Header.Set("Authorization", "Bearer "+token)
 	req.Header.Set("Content-Type", "application/json")
 	req.Header.Set("Accept", "application/json")
 	resp, err := client.Do(req)
 	if err != nil {
-		return false
+		return overlayUnknown
 	}
 	defer resp.Body.Close()
-	if resp.StatusCode != http.StatusOK {
-		return false
+	switch resp.StatusCode {
+	case http.StatusOK:
+	case http.StatusUnauthorized, http.StatusForbidden:
+		return overlayDenied
+	default:
+		return overlayUnknown
 	}
 	body, err := io.ReadAll(io.LimitReader(resp.Body, 16385))
-	var result struct{ Active bool }
-	return err == nil && len(body) <= 16384 && json.Unmarshal(body, &result) == nil && result.Active
+	var result struct{ Active *bool }
+	if err != nil || len(body) > 16384 || json.Unmarshal(body, &result) != nil || result.Active == nil {
+		return overlayUnknown
+	}
+	if !*result.Active {
+		return overlayDenied
+	}
+	return overlayActive
 }
 
 func overlayLicenseClient() *http.Client {

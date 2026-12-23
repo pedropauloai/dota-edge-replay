@@ -8,13 +8,14 @@ const copy = {
   pairing: ["Confirme seu código", "Entre na sua conta no site e digite este código. O app aguarda a confirmação.", ["approval", "pair"]],
   expired: ["O código expirou", "Gere outro código para tentar novamente.", ["pair"]],
   inactive: ["Battle Pass inativo", "O overlay está bloqueado. Após renovar sua assinatura, verifique novamente.", ["verify", "signout"]],
-  offline: ["Não deu para verificar", "O overlay está pausado. Confira a internet e tente de novo.", ["verify", "pair", "signout"]],
+  offline: ["Não deu para verificar", "O site não respondeu. Confira a internet e tente de novo.", ["verify", "pair", "signout"]],
+  paused: ["Não deu para verificar", "O overlay está pausado e volta sozinho quando o site responder. Não precisa ativar de novo.", ["verify", "signout"]],
   runtime: ["O overlay não conseguiu iniciar", "Feche outras versões do overlay e verifique novamente.", ["verify", "signout"]],
   storage: ["Proteção local indisponível", "Não foi possível guardar ou apagar a ativação neste usuário do Windows.", ["pair", "signout"]],
   active: ["Overlay ativo", "Este PC está autorizado. Você pode fechar esta janela e manter o overlay aberto.", ["signout"]],
 };
 function paint(s) {
- const [title, message, buttons] = copy[s.status] || copy.offline;
+ const [title, message, buttons] = copy[s.status === "offline" && s.paired ? "paused" : s.status] || copy.offline;
  $("title").textContent = title;
  $("message").textContent = message;
  $("code").hidden = !s.userCode;

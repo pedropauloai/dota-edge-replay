@@ -79,6 +79,8 @@ type HeroState struct {
 	RespawnSeconds  int    `json:"respawn_seconds"`
 	BuybackCost     *int   `json:"buyback_cost"`
 	BuybackCooldown int    `json:"buyback_cooldown"`
+	AghanimsShard   bool   `json:"aghanims_shard"`
+	AghanimsScepter bool   `json:"aghanims_scepter"`
 }
 
 // Snapshot is the part of Dota's Game State Integration payload the companion uses.
@@ -428,9 +430,16 @@ var bigItems = map[string]bool{
 // Heroes with reliable invisibility: supports are nagged to carry detection against them.
 var invisHeroes = map[string]bool{"riki": true, "bounty_hunter": true, "clinkz": true, "weaver": true, "nyx_assassin": true, "templar_assassin": true}
 
-// Owned returns the item keys (without "item_") the player holds in inventory, backpack and stash.
+// Owned returns the item keys (without "item_") the player holds in inventory, backpack and stash, plus the Aghanim's
+// upgrades already consumed, which sit in no slot.
 func Owned(s *Snapshot) map[string]bool {
 	out := map[string]bool{}
+	if s.Hero != nil && s.Hero.AghanimsShard {
+		out["aghanims_shard"] = true
+	}
+	if s.Hero != nil && s.Hero.AghanimsScepter {
+		out["ultimate_scepter"] = true
+	}
 	for slot, it := range s.Items {
 		if strings.HasPrefix(slot, "slot") || strings.HasPrefix(slot, "stash") {
 			if n := strings.TrimPrefix(it.Name, "item_"); n != "" && n != "empty" {

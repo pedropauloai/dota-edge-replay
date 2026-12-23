@@ -26,16 +26,20 @@ let releaseUpdater, updateInterval, firstUpdateCheck;
 const PORT = 4700;
 const URL = `http://127.0.0.1:${PORT}`;
 let win, tray, companion, licenseWindow, licenseSession, visible = true, interact = false, quitting = false;
-let activeRuntime = null, registerRuntimeHotkeys = () => {};
+let activeRuntime = null, registerRuntimeHotkeys = () => {}, warnedNoDota = false;
 const licenseFile = path.join(__dirname, "license.html");
 const licensePage = pathToFileURL(licenseFile).href;
 
 process.on("uncaughtException", (e) => console.error("overlay error:", e));   // never show a crash dialog over the game
 process.on("unhandledRejection", (e) => console.error("overlay error:", e));
 
-function createLicenseWindow() {
+// quiet: opened by the app and not by the player, who may be in a match: it must not take the keyboard from the game.
+function createLicenseWindow(quiet = false) {
   if (quitting) return;
-  if (licenseWindow && !licenseWindow.isDestroyed()) { licenseWindow.show(); licenseWindow.focus(); return; }
+  if (licenseWindow && !licenseWindow.isDestroyed()) {
+    if (quiet) licenseWindow.showInactive(); else { licenseWindow.show(); licenseWindow.focus(); }
+    return;
+  }
   const view = new BrowserWindow({
     width: 560, height: 444, minWidth: 475, minHeight: 400, title: "Ativação · FORMULADOTA Overlay",
     autoHideMenuBar: true, show: false, backgroundColor: "#171314", icon: path.join(__dirname, "build", "icon.png"),
@@ -44,9 +48,17 @@ function createLicenseWindow() {
   licenseWindow = view;
   view.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
   view.webContents.on("will-navigate", (e) => e.preventDefault());
-  view.once("ready-to-show", () => { if (licenseWindow === view) view.show(); });
+  view.once("ready-to-show", () => { if (licenseWindow === view) { if (quiet) view.showInactive(); else view.show(); } });
   view.on("closed", () => { if (licenseWindow === view) licenseWindow = null; });
   view.loadFile(licenseFile).catch(() => {});
+}
+
+// Without the game's folder the overlay is active but never shows up, and nothing else would say why.
+function warnNoDota() {
+  if (warnedNoDota || quitting) return;
+  warnedNoDota = true;
+  dialog.showMessageBox({ type: "warning", title: "FORMULADOTA Overlay", message: "Não achei o Dota 2 neste computador",
+    detail: "O Overlay está ativo, mas só aparece na partida depois de encontrar a pasta do jogo. Confira na Steam se o Dota 2 está instalado, encerre o Overlay e abra de novo." }).catch(() => {});
 }
 
 function disableRuntime() {
@@ -92,7 +104,7 @@ function launch(run) {
     globalShortcut.unregisterAll();
     // An intended child exit always came after disableRuntime, so will not reach here.
     if (ready) {
-      licenseSession.verify().then(() => { if (licenseSession.state().status !== "active") createLicenseWindow(); });
+      licenseSession.verify().then(() => { if (licenseSession.state().status !== "active") createLicenseWindow(true); });
       return;
     }
     if (++run.restarts <= 2) setTimeout(() => launch(run), 1000 * run.restarts);
@@ -106,8 +118,10 @@ function launch(run) {
     if (ready || done || activeRuntime !== run || child !== companion) return;
     output += buf.toString("utf8");
     if (output.length > 1024) { child.kill(); return; }
-    if (!output.split(/\r?\n/).includes("FORMULADOTA_OVERLAY_READY")) return;
+    const lines = output.split(/\r?\n/);
+    if (!lines.includes("FORMULADOTA_OVERLAY_READY")) return;
     clearTimeout(timeout); ready = true;
+    if (lines.includes("FORMULADOTA_OVERLAY_NO_DOTA")) warnNoDota();
     registerRuntimeHotkeys();
     createWindow(run);
     tray.setContextMenu(menu());
@@ -197,7 +211,7 @@ function requestQuit() {
 function menu() {
   const enabled = Boolean(activeRuntime && win && !win.isDestroyed());
   return Menu.buildFromTemplate([
-    { label: "Ativação do Battle Pass", click: createLicenseWindow },
+    { label: "Ativação do Battle Pass", click: () => createLicenseWindow() },
     ...updateMenu(),
     { type: "separator" },
     { label: (interact ? "Fechar" : "Abrir") + " ajustes do overlay (Ctrl+Alt+Espaço)", enabled, click: () => setInteract(!interact) },
@@ -215,7 +229,7 @@ else app.whenReady().then(async () => {
   const icon = nativeImage.createFromPath(path.join(__dirname, "build", "tray.png"));
   tray = new Tray(icon.isEmpty() ? nativeImage.createEmpty() : icon.resize({ width: 16, height: 16 }));
   tray.setToolTip("FORMULADOTA Overlay");
-  tray.on("double-click", createLicenseWindow);
+  tray.on("double-click", () => createLicenseWindow());
   tray.setContextMenu(menu());
 
   const post = (pathname, body) => {
@@ -302,7 +316,7 @@ else app.whenReady().then(async () => {
     enable: beginRuntime, disable: disableRuntime,
     setStatus: (state) => {
       if (state.status === "active" && last !== "active" && licenseWindow && !licenseWindow.isDestroyed()) licenseWindow.close();
-      if (last === "active" && state.status !== "active" && state.status !== "checking" && !quitting) createLicenseWindow();
+      if (last === "active" && state.status !== "active" && state.status !== "checking" && !quitting) createLicenseWindow(true);
       last = state.status;
       if (licenseWindow && !licenseWindow.isDestroyed()) licenseWindow.webContents.send("license:state", state);
       if (tray) tray.setContextMenu(menu());
