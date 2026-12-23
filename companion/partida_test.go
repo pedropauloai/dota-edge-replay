@@ -107,6 +107,43 @@ func TestTelaSabeQueODotaFechou(t *testing.T) {
 	}
 }
 
+// Partida local (bots, teste de herói) vem sempre com o número 0: a segunda não pode herdar os inimigos da primeira.
+// Partida com número não perde a escalação quando o jogador cai e volta.
+func TestSegundaPartidaContraBotsComecaLimpa(t *testing.T) {
+	s := &server{cfg: config{Role: 1, Hotkeys: map[string]string{}}, engine: &Engine{}, subs: map[chan []byte]bool{}}
+	passa := func(id, fase string, relogio int) {
+		s.handle(&Snapshot{Map: &MapState{MatchID: id, GameState: "DOTA_GAMERULES_STATE_" + fase, Clock: relogio}})
+	}
+	passa("0", "HERO_SELECTION", 40)
+	passa("0", "STRATEGY_TIME", 70)
+	primeira := s.match
+	s.enemies = []string{"axe", "puck", "lion", "lina", "tidehunter"} // lidos da tela na estratégia
+	passa("0", "PRE_GAME", -90)
+	passa("0", "GAME_IN_PROGRESS", 0)
+	passa("0", "GAME_IN_PROGRESS", 1800)
+	passa("0", "POST_GAME", 1805)
+	if len(s.enemies) != 5 || s.match != primeira {
+		t.Fatalf("a escalação sumiu no meio da partida: %v", s.enemies)
+	}
+	s.handle(&Snapshot{}) // de volta ao menu
+	passa("0", "HERO_SELECTION", 0)
+	if len(s.enemies) != 0 || s.match == primeira || s.match == "" {
+		t.Fatalf("a segunda partida herdou os inimigos da primeira: %v (%s)", s.enemies, s.match)
+	}
+	s.enemies = []string{"axe"}
+	passa("0", "PRE_GAME", -90)
+	if len(s.enemies) != 1 {
+		t.Fatal("o começo da segunda partida apagou a escalação")
+	}
+	passa("8012345679", "GAME_IN_PROGRESS", 600)
+	s.enemies = []string{"axe"}
+	passa("8012345679", "WAIT_FOR_PLAYERS_TO_LOAD", 0)
+	passa("8012345679", "GAME_IN_PROGRESS", 700)
+	if len(s.enemies) != 1 || s.match != "8012345679" {
+		t.Fatal("cair e voltar para a mesma partida apagou a escalação")
+	}
+}
+
 // Uma falha do site no meio da partida não derruba quem já estava confirmado; uma recusa derruba na hora.
 func TestFalhaDoSiteNaoDerrubaAPartida(t *testing.T) {
 	const token = "abcdef0123456789"

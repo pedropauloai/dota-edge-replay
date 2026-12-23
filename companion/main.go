@@ -150,6 +150,8 @@ type server struct {
 	feedLive    bool      // the game was talking at the last checkFeed
 	guides      map[string]Guide
 	match       string
+	localGames  int  // how many local games were seen (see matchOf)
+	localLive   bool // the current local game has already started
 	subs        map[chan []byte]bool
 	dump        io.Writer
 }
@@ -856,6 +858,22 @@ func (s *server) checkFeed(now time.Time) {
 	s.feedLive = live
 }
 
+// matchOf names the match a snapshot belongs to. Local games (bots, hero demo) all carry the number 0, so there the
+// next match only shows as the phase going back to before the start, or as the clock going back.
+func (s *server) matchOf(m *MapState) string {
+	if m.MatchID != "" && m.MatchID != "0" {
+		return m.MatchID
+	}
+	started := m.GameState == "DOTA_GAMERULES_STATE_PRE_GAME" || m.GameState == "DOTA_GAMERULES_STATE_GAME_IN_PROGRESS" ||
+		m.GameState == "DOTA_GAMERULES_STATE_POST_GAME"
+	if s.localLive && (!started || m.Clock < s.clock-30) {
+		s.localGames++
+		s.localLive = false
+	}
+	s.localLive = s.localLive || started
+	return fmt.Sprintf("local-%d", s.localGames)
+}
+
 func (s *server) handle(snap *Snapshot) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -865,13 +883,13 @@ func (s *server) handle(snap *Snapshot) {
 		s.publish("status", s.status())
 		return
 	}
-	if snap.Map.MatchID != s.match { // a new match: forget the previous enemy lineup
+	if match := s.matchOf(snap.Map); match != s.match { // a new match: forget the previous enemy lineup
 		if s.match != "" {
 			s.enemies, s.carried, s.roles = nil, map[string][]string{}, map[string]int{}
 			s.allies, s.bans, s.want = nil, nil, ""
 		}
 		s.roleSet, s.announced, s.owned = false, map[string]bool{}, nil
-		s.match = snap.Map.MatchID
+		s.match = match
 	}
 	if snap.Map.GameState == "DOTA_GAMERULES_STATE_HERO_SELECTION" && s.state != snap.Map.GameState {
 		s.draftSince = time.Now() // hero selection just began: the draft panel times its steps from here
