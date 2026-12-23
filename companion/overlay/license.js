@@ -96,9 +96,11 @@ function createStorage(dir, safeStorage) {
   };
 }
 
+// graceMs: quanto tempo quem o site já confirmou continua jogando sem resposta dele, para uma queda do site não
+// derrubar o overlay no meio da partida. Abrir o overlay continua exigindo resposta, e recusa desliga na hora.
 function createSession({ api, storage, setStatus, enable, disable, now = Date.now,
-  later = setTimeout, cancel = clearTimeout, checkMs = 60000 }) {
-  let token = null, sessionActive = false, flow = null, timer, epoch = 0;
+  later = setTimeout, cancel = clearTimeout, checkMs = 60000, graceMs = 60 * 60000 }) {
+  let token = null, sessionActive = false, confirmed = 0, flow = null, timer, epoch = 0;
   let state = { status: "checking" };
   let operation = Promise.resolve();
   const status = (name, extra) => { state = { status: name, ...extra }; setStatus(state); };
@@ -116,6 +118,7 @@ function createSession({ api, storage, setStatus, enable, disable, now = Date.no
       const result = await api.check(token);
       if (id !== epoch) return;
       if (result === "active") {
+        confirmed = now();
         if (!sessionActive) { enable(token); sessionActive = true; }
         status("active");
         schedule(() => serial(() => check(id)), checkMs);
@@ -126,7 +129,8 @@ function createSession({ api, storage, setStatus, enable, disable, now = Date.no
       }
     } catch {
       if (id !== epoch) return;
-      stop(); status("offline");
+      if (!sessionActive || now() - confirmed >= graceMs) { stop(); status("offline", { paired: true }); }
+      schedule(() => serial(() => check(id)), checkMs); // volta sozinho quando o site responder
     }
   }
   async function poll(id) {

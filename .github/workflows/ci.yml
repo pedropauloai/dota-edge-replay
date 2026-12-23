@@ -40,7 +40,10 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: npm ci && npm run package:win
+      # the ubuntu job cannot run the Windows-only code (Steam folder from the registry)
+      - run: go test ./...
+        working-directory: companion
+      - run: npm ci && node --test license.test.js "test/*.test.cjs" && npm run package:win
         working-directory: companion/overlay
       - uses: actions/upload-artifact@v4
         with:

@@ -7,6 +7,7 @@ on your PC. The companion never reads or changes the game, and only receives wha
 
 ## Use it
 1. Run `companion` (on Windows: `companion.exe`). It writes one config file into your Dota 2 folder and opens the widget in your browser.
+   It asks the Windows registry where Steam is and reads the list of Steam libraries, so the game can be on any disk.
    If it cannot find Dota, run it once as `companion -dota "D:\SteamLibrary\steamapps\common\dota 2 beta"`.
 2. In Steam: right-click Dota 2 → Properties → Launch Options → add `-gamestateintegration`. Restart Dota.
 3. Pick your role in the widget, turn **Voice** on, and play. Keep the companion window open.
@@ -18,7 +19,7 @@ To remove it, delete `game/dota/cfg/gamestate_integration/gamestate_integration_
 
 ## In-game overlay (Windows)
 `overlay/` wraps the companion in a transparent, click-through window that sits on top of the game:
-reminders appear as one small line of text in the lower right that fades after six seconds, and a small strip on the right shows your ultimate and big-item
+reminders appear as a small box of text in the lower right that fades after six to eleven seconds, depending on its length, and a small strip on the right shows your ultimate and big-item
 cooldowns and the next timers. It appears when a match starts and is invisible in the menus.
 
 **No hotkeys needed for a normal game.** During hero selection the draft panel is open and clickable by itself and
@@ -116,6 +117,9 @@ games count as zero. They are averages over all skill-appropriate games, not a g
 - The window can never take keyboard focus, cannot be closed except through Quit in the tray menu, and puts itself
   back on top every few seconds. If the companion process or the page stops, it is restarted automatically.
   A hotkey that another program already uses simply does not register.
+- When Dota closes, the overlay leaves the screen within 35 seconds and waits for the next match.
+- The subscription is checked every minute. A refusal turns the overlay off at once; if the site does not answer, a
+  match in progress goes on for up to one hour after the last confirmation. Opening the overlay always needs an answer.
 
 To see it without Dota, start it as `"FORMULADOTA Overlay.exe" --simulate`.
 The overlay is an ordinary desktop window above the game; nothing is injected into Dota.
@@ -206,7 +210,7 @@ Rebuild the item data with `python3 pipeline/builds.py` (writes `builds.json`).
 In a match the guide is delivered **one line at a time, when it matters**. A small "do que vem aí" list at the lower right, just above the tip line, shows
 the next five notes for this match, soonest first, each with the usual time of its event: red for an enemy, green for an
 ally, gold for your own hero ("7:23  Batrider: level 6 ~5:48, first Flaming Lasso ~7:23"). When a note's moment comes
-it pops up as that same single line and the full sentence is spoken. `Ctrl+Alt+G` hides or shows the list.
+it pops up as that same short text. `Ctrl+Alt+G` hides or shows the list.
 
 The complete guide (**playing** your hero, **against** each enemy in its badge position, **with** each ally) is still
 available as a panel from **Guias completos** when the overlay is unlocked, and on the site under Heroes.

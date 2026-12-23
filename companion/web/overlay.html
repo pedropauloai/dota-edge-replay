@@ -61,12 +61,11 @@
   #cats label { display: flex; gap: 6px; align-items: baseline; margin: 0; grid-template-columns: none; }
   #panel table { width: 100%; margin-top: 10px; border-top: 1px solid #2f3843; padding-top: 8px; border-spacing: 0 2px; font-size: 12px; color: #cfd3d8; }
   #panel td:first-child { white-space: nowrap; padding-right: 12px; color: #E8B33C; font-weight: 700; }
-  /* tips: one small line of text in the lower right, above the shop button, that fades by itself */
+  /* tips: a small box of text in the lower right, above the shop button, that fades by itself */
   #toast {
-    position: absolute; right: 14px; bottom: 27%; max-width: 300px; padding: 0 9px; border: solid transparent; border-width: 3px 0; text-align: right;
+    position: absolute; right: 14px; bottom: 27%; max-width: min(340px, 37vw); padding: 0 9px; border: solid transparent; border-width: 3px 0; text-align: right;
     font-size: 15px; font-weight: 500; line-height: 1.25; text-wrap: balance; color: #e8e6e0; background: rgba(12,16,34,.5); border-radius: 5px;
     text-shadow: 0 1px 2px #000; opacity: 0; transition: opacity .8s; pointer-events: none;
-    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
   }
   #toast.on { opacity: .92; transition: opacity .25s; }
   #strip { position: absolute; top: 9%; right: 14px; display: grid; gap: 4px; justify-items: end; }
@@ -75,13 +74,13 @@
   .chip.ult { border-left: 3px solid #E8B33C; } .chip.ready b { color: #00C466; }
   .chip.soon { background: rgba(232,179,60,.22); }
   .sep { height: 4px; }
-  /* guide feed: the next hero notes, one line each, soonest first; lower right, just above the tip line */
-  #feed { position: absolute; right: 14px; bottom: calc(27% + 56px); display: grid; gap: 3px; justify-items: end; max-width: 34%; }
+  /* guide feed: the next hero notes, soonest first; lower right, clear of the longest tip (four lines) */
+  #feed { position: absolute; right: 14px; bottom: calc(27% + 104px); display: grid; gap: 3px; justify-items: end; max-width: 34%; }
   #hud.draft #feed { display: none; }
   .fline { display: flex; gap: 8px; align-items: baseline; padding: 2px 9px; font-size: 12.5px; font-weight: 600; background: rgba(10,12,15,.6); border-radius: 7px; text-shadow: 0 1px 2px #000;
-    white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; border-right: 3px solid #ff5a47; }
+    max-width: 100%; border-right: 3px solid #ff5a47; }
   .fline.own { border-right-color: #E8B33C; } .fline.ally { border-right-color: #00C466; }
-  .fline b { font-variant-numeric: tabular-nums; color: #E8B33C; min-width: 30px; } .fline.now { background: rgba(232,179,60,.22); }
+  .fline b { flex: none; font-variant-numeric: tabular-nums; color: #E8B33C; min-width: 30px; } .fline.now { background: rgba(232,179,60,.22); }
   #build { display: flex; gap: 3px; margin: 4px 0; padding: 4px; background: rgba(10,12,15,.55); border-radius: 8px; }
   .bitem { position: relative; width: 34px; text-align: center; font: 600 10px/1.2 "Segoe UI", system-ui, sans-serif; color: #cfd3d8; text-shadow: 0 1px 2px #000; }
   .bitem img { width: 34px; height: 25px; border-radius: 4px; display: block; object-fit: cover; }
@@ -281,6 +280,8 @@ const isDemo = !window.overlayShell;
 let demoPost, demoGuide;
 let rules = [], st = { clock: 0, role: 5, connected: false, state: "", cooldowns: [] }, hideAt = 0;
 const fmt = (t) => Math.floor(t / 60) + ":" + String(t % 60).padStart(2, "0");
+// The time is already on the left of the line; repeating it pushed the end of the note off the box.
+const withoutTime = (text, at) => text.replace(` por volta de ${at}`, "").replace(new RegExp(` até ${at}$`), "");
 const nextAt = (r, c) => { let at = r.first; if (c > r.first) { if (!r.every) return null; at = r.first + Math.ceil((c - r.first) / r.every) * r.every; } return r.until && at > r.until ? null : at; };
 const CDN = "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react";
 // Real ability / item / hero art from Valve's CDN; a broken image just disappears and the text stays.
@@ -588,7 +589,7 @@ function render() {
   const feed = document.getElementById("feed"); feed.innerHTML = "";
   if (!st.settings || st.settings.feed !== false) for (const u of st.upcoming || []) {
     const d = document.createElement("div"), b = document.createElement("b"); d.className = "fline " + u.kind + (u.said ? " now" : "");
-    b.textContent = fmt(u.t); d.append(b, u.short); d.title = u.short; feed.append(d);
+    b.textContent = fmt(u.t); d.append(b, withoutTime(u.short, fmt(u.t))); d.title = u.short; feed.append(d);
   }
   if ((st.timers || []).length) strip.append(fdLabel("Objetivos"));
   for (const g of st.timers || []) strip.append(chip(g.left <= 30 ? "soon" : "", g.label, fmt(g.left)));
@@ -607,8 +608,8 @@ function render() {
   if (up.length && strip.children.length) { const s = document.createElement("div"); s.className = "sep"; strip.append(s); }
   for (const { r, at } of up) strip.append(chip(at - st.clock <= r.lead ? "soon" : "", r.text.split(". ")[0].replace(" at {at}", "").replace("{at}", fmt(at)), fmt(at - st.clock)));
 }
-const SHOW_MS = 6000;   // how long a tip stays before it fades
-function show(text) { const t = document.getElementById("toast"); t.textContent = text; t.classList.add("on"); hideAt = Date.now() + SHOW_MS; setTimeout(() => { if (Date.now() >= hideAt) t.classList.remove("on"); }, SHOW_MS + 50); }
+const showMs = (text) => Math.max(6000, text.length * 75);   // how long a tip stays before it fades: enough to read the long ones
+function show(text) { const t = document.getElementById("toast"), ms = showMs(text); t.textContent = text; t.classList.add("on"); hideAt = Date.now() + ms; setTimeout(() => { if (Date.now() >= hideAt) t.classList.remove("on"); }, ms + 50); }
 function toast(text, kind, short) {
   show(short || text);   // only the visual alert; never speak during the match
 }

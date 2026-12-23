@@ -46,11 +46,11 @@ func TestOverlayLicenseFailClosedAndRejectsRedirect(t *testing.T) {
 	s := httptest.NewServer(mux)
 	defer s.Close()
 	c := overlayLicenseClient()
-	if !isOverlayActive(c, s.URL+"/active", token) {
+	if checkOverlay(c, s.URL+"/active", token) != overlayActive {
 		t.Fatal("active subscription rejected")
 	}
 	for _, route := range []string{"/inactive", "/ambiguous", "/redirect", "/missing"} {
-		if isOverlayActive(c, s.URL+route, token) {
+		if checkOverlay(c, s.URL+route, token) == overlayActive {
 			t.Fatal("inactive or ambiguous response accepted:", route)
 		}
 	}
